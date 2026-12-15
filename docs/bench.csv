@@ -1,0 +1,4 @@
+date,model,cutoff,window,min_active,speaker_code,distance_cm,condition,target_attempts,target_hits,negative_minutes,false_triggers,dose_requests_accepted,volume_ml,notes
+,starter,244,5,18,A,30,quiet,,,,,,,
+,starter,244,5,18,A,50,running water,,,,,,,
+,starter,244,5,18,,,background speech without target,,,,,,,

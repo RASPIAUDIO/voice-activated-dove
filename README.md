@@ -1,0 +1,60 @@
+![A white dove dispensing a drop of soap into an open palm. Say it. Get soap.](assets/dove.svg)
+
+# The voice-activated dove
+
+**Build a hands-free soap dispenser and teach it your own wake phrase.** This project pairs the [RaspiAudio CoreZero S3](https://raspiaudio.com/product/corezero-s3/) with the [MIC+ V2](https://raspiaudio.com/product/mic/). The ESP32-S3 listens locally, flashes the LED three times and plays a short beep. An optional motor driver turns a detection into a dose of soap.
+
+[Read the illustrated white paper (PDF)](docs/voice-activated-dove.pdf) · [Wire the hardware](docs/wiring.md) · [Train your phrase](training/README.md) · [See the experiments](docs/experiments.md)
+
+## Why a dove?
+
+The first bird had a capacitive pad. Hold a hand nearby for half a second and the pump would run. At the sink, a film of water changed what the pad sensed. The software had to decide whether a change meant a hand, a wet surface or a drifting baseline.
+
+We moved the trigger away from the wet surface. Put your palm under the beak and say **“Caca Colombe”** (roughly *kah-kah koh-lomb* in French). The name is a little bathroom joke. The engineering question is more serious. Can a tiny board hear the right syllables over running water without dispensing soap every time someone talks?
+
+The detector only knows one phrase. It needs no Wi-Fi, cloud account or transcription service. Audio stays in working memory. Serial diagnostics report levels, scores and events.
+
+| [CoreZero S3](https://raspiaudio.com/product/corezero-s3/) | [MIC+ V2](https://raspiaudio.com/product/mic/) |
+|:---:|:---:|
+| [![CoreZero S3 controller](assets/core.webp)](https://raspiaudio.com/product/corezero-s3/) | [![RaspiAudio MIC+ sound board](assets/mic.png)](https://raspiaudio.com/product/mic/) |
+| Runs the quantized network, schedules feedback and times each dose. | Captures speech over I²S. Its speakers, button and LED let you test the build before adding plumbing. |
+
+> **Start with the pump disconnected.** The public firmware ships with motor output disabled. Its included model is a small, reproducible teaching example. The separate V5 research prototype was tested acoustically on the boards. The motor adaptation has been compiled but has not been tested with a pump.
+
+## First beep in four steps
+
+1. **Stack the boards.** Disconnect power, align pin 1 on both 40-pin connectors and check both rows. Fit the MIC+ microphone and enable its speakers. Leave the motor supply disconnected.
+2. **Prepare the host.** Use an [ESP-IDF 5.5.3 environment](https://docs.espressif.com/projects/esp-idf/en/v5.5.3/esp32s3/get-started/index.html), Git and a USB-C data cable. This build targets the 16 MB flash / 8 MB octal PSRAM CoreZero S3. Back up existing firmware before flashing.
+3. **Build and flash.** In an ESP-IDF terminal, replace `COM73` with your serial port, such as `/dev/ttyACM0`. The first build downloads dependencies. Flashing replaces the bootloader, partition table and application.
+
+   ```sh
+   git clone https://github.com/RASPIAUDIO/voice-activated-dove.git
+   cd voice-activated-dove/firmware
+   idf.py set-target esp32s3
+   idf.py build
+   idf.py -p COM73 flash monitor
+   ```
+
+4. **Listen and look.** Wait for `READY offline` and `pump=0`. Hold the MIC+ button for one second to check the beep and flashes. This button bypasses recognition and never requests a dose. Wait three seconds, then say the phrase from 30–50 cm away. Try a naturally connected, one-second utterance. A recognition prints `DETECTED wake phrase`, followed by `DRY RUN 250 ms` if a dose is available. Exit the monitor with Ctrl+].
+
+If the button works but speech does not, check `nonzero24` and the left/right peaks while speaking. The starter model learned synthetic voices and may miss yours. [Play a known example and add your recordings](training/README.md) before adjusting the threshold.
+
+## How a sound becomes a dose
+
+![Microphone features of a synthesized Caca Colombe clip, plotted over time](assets/features.png)
+
+The microphone delivers 16,000 samples a second per slot. The controller picks the stronger channel, removes DC and limits gain. Every 10 ms it computes 40 features from the latest 30 ms of sound. Three feature frames feed one inference. Five recent scores and a separate sound-level check decide whether to beep. A second timer prevents the motor from running twice in quick succession.
+
+![Signal wiring for the CoreZero S3, a DRV8833 carrier and the pump](assets/wiring.svg)
+
+**Moving from the Muse Proto?** The old motor input on GPIO15 now carries microphone data. Use the [new pin table and dry-test procedure](docs/wiring.md) before connecting the driver. The drawing shows a reference carrier. Verify the markings on your own module.
+
+## Make the bird yours
+
+- **Change the phrase.** The [training lab](training/README.md) takes a text prompt or your own WAV files through microWakeWord training, streaming conversion, scoring and installation.
+- **Test it like an appliance.** The [case study](docs/experiments.md) separates laptop scores from speaker-to-microphone tests. Record your own trials with the [bench sheet](docs/bench.csv).
+- **Read the code.** [Audio and decision logic](firmware/main/main.c) · [Streaming inference](firmware/main/wake.cpp) · [Dose timer](firmware/main/pump.c) · [Tuning constants](firmware/main/settings.h).
+
+The bird illustration is a concept drawing. Reuse an existing dove-shaped dispenser or adapt another two-wire DC pump. This project covers the electronics and software. It does not include enclosure CAD or a waterproofing rating.
+
+[Sources and credits](docs/credits.md)

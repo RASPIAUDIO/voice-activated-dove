@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="566" viewBox="0 0 1200 566" role="img" aria-labelledby="t">
+<title id="t">CoreZero S3 physical pins 11, 13 and 14 run to AIN1, AIN2 and GND. An external supply feeds the Pololu 2130 carrier and its channel A drives a brushed DC pump.</title>
+<rect width="1200" height="566" rx="20" fill="#eef6f5"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#103344">
+<text x="44" y="58" font-size="32" font-weight="bold">From a voice event to a measured dose</text>
+<text x="45" y="94" font-size="21">Signal diagram   /   Physical header numbers   /   Power off while wiring</text>
+<rect x="44" y="139" width="362" height="273" rx="16" fill="#103344"/>
+<rect x="567" y="139" width="285" height="273" rx="16" fill="#103344"/>
+<g fill="white" font-weight="bold" font-size="25">
+<text x="70" y="179">CoreZero S3 + MIC+ V2</text><text x="590" y="179">Pololu 2130</text>
+</g>
+<g fill="#a8d7dc" font-size="20"><text x="70" y="211">40-pin stack   /   3.3 V logic</text><text x="590" y="211">DRV8833   /   bridge A</text></g>
+<g stroke-width="6" fill="none">
+<path d="M406 260H567" stroke="#048578"/><path d="M406 314H567" stroke="#7852b6"/>
+<path d="M406 368H567M483 368V460H973" stroke="#41525e"/>
+<path d="M852 368H920V416H973" stroke="#c84228"/>
+<path d="M852 260H973M852 314H973" stroke="#aa6718"/>
+</g>
+<g font-size="22" fill="white" font-weight="bold">
+<text x="70" y="268">11</text><text x="70" y="322">13</text><text x="70" y="376">14</text>
+<text x="249" y="268">GPIO1</text><text x="249" y="322">GPIO2</text><text x="249" y="376">GND</text>
+<text x="590" y="268">AIN1</text><text x="590" y="322">AIN2</text><text x="590" y="376">GND</text>
+<text x="746" y="268">AOUT1</text><text x="746" y="322">AOUT2</text><text x="746" y="376">VIN</text>
+</g>
+<circle cx="483" cy="368" r="8" fill="#41525e"/>
+<g font-size="18" font-weight="bold" text-anchor="middle">
+<text x="486" y="246" fill="#046c62">PULSE</text><text x="486" y="301" fill="#68419a">LOW</text>
+<text x="488" y="354" fill="#41525e">COMMON</text>
+</g>
+<g stroke="#adcacb" stroke-width="2" fill="#fff"><rect x="973" y="213" width="188" height="139" rx="15"/><rect x="973" y="388" width="188" height="98" rx="15"/></g>
+<g font-size="22" font-weight="bold"><text x="996" y="269">DC pump</text><text x="996" y="304" font-weight="normal">Two wires</text>
+<text x="985" y="424" fill="#c84228">+</text><text x="985" y="469">−</text><text x="1015" y="430">Motor</text><text x="1015" y="458">supply</text></g>
+<text x="44" y="463" font-size="21" font-weight="bold">USB-C powers the stack.</text>
+<text x="44" y="530" font-size="21">Keep pump current off the header. Check voltage, stall current and direction before fitting the tubing.</text>
+</g></svg>

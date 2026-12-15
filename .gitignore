@@ -1,0 +1,13 @@
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+training/.venv/
+training/microWakeWord/
+training/clips*/
+training/run*/
+__pycache__/
+*.wav
+*.log
+*.weights.h5
+.DS_Store

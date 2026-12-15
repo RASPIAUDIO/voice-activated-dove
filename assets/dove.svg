@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="title">
+<title id="title">RaspiAudio. A voice-activated soap dispenser in the shape of a dove, dropping soap into an open palm.</title>
+<defs>
+ <linearGradient id="sky" x2="1" y2=".6"><stop stop-color="#092434"/><stop offset="1" stop-color="#084653"/></linearGradient>
+ <linearGradient id="bird" x1="0" x2=".4" y1="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#caebe8"/></linearGradient>
+</defs>
+<rect width="1200" height="480" rx="24" fill="url(#sky)"/>
+<g fill="none" stroke="#19616b" stroke-width="1.5">
+<circle cx="934" cy="234" r="290"/><circle cx="934" cy="234" r="255"/><circle cx="934" cy="234" r="220"/>
+</g>
+<g font-family="Arial, Helvetica, sans-serif">
+<path stroke="#52e2c9" stroke-width="6" stroke-linecap="round" d="M66 64v9m11-21v32m11-39v47m11-34v20m11-15v10"/>
+<text x="129" y="78" fill="white" font-size="29" font-weight="700">RaspiAudio</text>
+<text x="64" y="191" font-weight="700" font-size="79" fill="white" letter-spacing="-3">Say it.</text>
+<text x="61" y="277" font-weight="700" font-size="79" fill="#67e8d1" letter-spacing="-3">Get soap.</text>
+<text x="66" y="340" fill="#e1f4f4" font-size="27">Train a dove to listen offline.</text>
+<text x="66" y="421" fill="#9ad7d5" font-weight="700" letter-spacing="3" font-size="19">COREZERO S3   +   MIC+ V2</text>
+</g>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M658 139q-31 34 0 71m-22-93q-48 54 0 115m-23-137q-65 76 0 159" stroke="#6de5ce" fill="none" stroke-width="6"/>
+<path d="M768 140l-76 21 70 14" fill="#ffb356" stroke="#ffb356" stroke-width="6"/>
+<path d="M751 160c3-66 89-92 133-38 26 32 54 64 122 42l112-42-34 50 42-7-28 34 30 1c-29 24-57 43-107 50-42 97-228 102-249-2-8-35-23-59-21-88z" fill="url(#bird)" stroke="#fff" stroke-width="4"/>
+<path d="M850 187c34-32 84 39 194 13-38 58-112 90-171 54-23-14-36-46-23-67" fill="#94d5d0"/>
+<path d="M881 210q37 28 96 14m-95 4q27 23 63 18" fill="none" stroke="#d7f4ed" stroke-width="6"/>
+<circle cx="796" cy="142" r="12" fill="#092434"/><circle cx="799" cy="138" r="3.5" fill="#fff"/>
+<path d="M703 217c-5 16-21 34-21 48a21 21 0 0 0 42 0c0-15-16-31-21-48" fill="#6bf4dc"/>
+<path d="M691 264q0 10 10 12" stroke="white" stroke-width="4" fill="none"/>
+<path d="M530 365l69 8c34-22 60-47 83-47h63c28 0 24 28 4 31l-49 8 68 2 70-26c22-8 32 12 13 25l-75 40c-28 15-67 9-101 18l-44 21-101-17z" fill="#fab283"/>
+<path d="M530 357l74 10-12 75-62-8" fill="#39baad"/>
+<g fill="none" stroke-width="3" stroke="#77d7d0"><circle cx="749" cy="297" r="8"/><circle cx="659" cy="232" r="6"/><circle cx="1070" cy="316" r="20"/><circle cx="1109" cy="283" r="9"/></g>
+</g></svg>

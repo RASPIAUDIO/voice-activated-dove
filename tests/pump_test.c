@@ -1,0 +1,64 @@
+// Host-only stubs exercise the actual dose code with simulated time and GPIO.
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+
+#define ESP_OK 0
+#define ESP_ERROR_CHECK(x) assert((x) == 0)
+#define ESP_LOGI(...)
+#define ESP_LOGE(...)
+#define GPIO_NUM_1 1
+#define GPIO_NUM_2 2
+#define GPIO_MODE_OUTPUT 1
+#define GPIO_PULLDOWN_ENABLE 1
+#define portMUX_INITIALIZER_UNLOCKED 0
+#define portENTER_CRITICAL(m) ((void)(m))
+#define portEXIT_CRITICAL(m) ((void)(m))
+typedef int gpio_num_t, portMUX_TYPE, esp_timer_handle_t;
+typedef struct { int pin_bit_mask, mode, pull_down_en; } gpio_config_t;
+typedef struct { void (*callback)(void *); const char *name; } esp_timer_create_args_t;
+
+static int64_t clock_us;
+static int pins[3], writes, starts;
+static bool fail;
+static void (*callback)(void *);
+static int64_t esp_timer_get_time(void) { return clock_us; }
+static int esp_timer_create(const esp_timer_create_args_t *a, int *t) {
+    callback = a->callback;
+    *t = 1;
+    return 0;
+}
+static int esp_timer_start_once(int t, uint64_t delay) {
+    assert(t == 1 && delay == 250000);
+    starts++;
+    return fail ? -1 : 0;
+}
+static inline int gpio_config(const gpio_config_t *c) { return !c->pull_down_en; }
+static inline int gpio_set_level(int pin, int value) {
+    assert(pin == 1 || (pin == 2 && !value));
+    pins[pin] = value;
+    writes++;
+    return 0;
+}
+#include "../firmware/main/pump.c"
+
+int main(void) {
+    pump_init();
+    assert(!pins[1] && !pins[2]);
+    pump_request();
+    pump_request();
+    assert(starts == 1 && pins[1] == PUMP_ENABLED);
+    clock_us = 250000;
+    callback(NULL);
+    assert(!pins[1]);
+    clock_us += 9999999;
+    pump_request();
+    assert(starts == 1);
+    clock_us++;
+    fail = true;
+    pump_request();
+    assert(starts == 2 && !pins[1]);
+    assert(PUMP_ENABLED ? writes > 0 : writes == 0);
+    return 0;
+}
