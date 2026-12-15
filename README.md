@@ -14,6 +14,8 @@ The **dark blue board on the front edge** is the detachable microphone. The yell
 
 [Find the microphone in the photo](docs/wiring.md#1-find-the-microphone) · [Count the header pins](docs/wiring.md#2-count-from-the-left) · [Wire the driver](docs/wiring.md#3-connect-the-driver) · [Pololu DRV8833 carrier #2130](https://www.pololu.com/product/2130)
 
+**Building your own dispenser?** The [Skoocom SC2201RPW, 5 V DC, Model B](docs/wiring.md#pump-for-a-diy-build) is a compact pump to try for liquid soap. See the buying link, label photo and clearance checks before ordering. We have not tested this pump in the dove.
+
 ## Why a dove?
 
 The first bird had a capacitive pad. Hold a hand nearby for half a second and the pump would run. At the sink, a film of water changed what the pad sensed. The software had to decide whether a change meant a hand, a wet surface or a drifting baseline.

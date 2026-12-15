@@ -8,6 +8,14 @@ You will need the [RaspiAudio CoreZero S3](https://raspiaudio.com/product/coreze
 
 **Full-size diagrams** &nbsp; [CoreZero S3 header](../assets/header.png) · [Pololu 2130 and both power options](../assets/driver.png)
 
+## Pump for a DIY build
+
+If you are building the dispenser from scratch, one option to try is the **Skoocom SC2201RPW**, a **5 V DC** peristaltic pump with a built-in motor and two leads. The rollers squeeze a tube to dispense liquid. This pump does not make foam. **We have not tested it in the dove or with our soap.**
+
+- **Identify the part.** The [AliExpress listing](https://www.aliexpress.com/item/1005008162644683.html) calls it SC2201RPM in the title. Look for **SC2201RPW** and **DC 5.0 V** on the [motor label](https://ae-pic-a1.aliexpress-media.com/kf/Sd74e8f354636447fbd44076a134c1d56f.jpg). Choose Model B for the version pictured with tubing. Confirm the label and included parts before ordering.
+- **Check the fit.** Allow about 56 mm in length and 22.2 mm across the head, plus clearance for the side fittings, tube bends and wires. Measure with the boards installed. The seller shows a 52 mm body and [Skoocom specifies 55.9 mm overall](https://www.skoocomtech.com/info/3d-printer-peristaltic-pump-quiet-micro-liqui-103668779.html).
+- **Wire and test.** With power off, connect the two leads to **AOUT1** and **AOUT2** on the [DRV8833 carrier](#3-connect-the-driver). Use a [separate 5 V motor supply](#4-choose-one-motor-supply) unless you have verified the shared supply can handle startup and stall current. The manufacturer's flow figures are for water. [Measure the dose with your soap](#6-calibrate-with-the-actual-soap) after priming.
+
 ## 1. Find the microphone
 
 ![Front view of the assembly with pointers to the detachable microphone, yellow button, speaker terminal and USB-C](../assets/stack.png)
