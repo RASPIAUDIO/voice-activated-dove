@@ -1,10 +1,12 @@
 # Wire the dove from the photos
 
-[Back to the project](../README.md) · [Illustrated PDF, pages 2–4](voice-activated-dove.pdf) · [Bench sheet](bench.csv)
+[Back to the project](../README.md) · [Three-page photo guide (PDF)](wiring-guide.pdf) · [White paper (PDF)](voice-activated-dove.pdf) · [Bench sheet](bench.csv)
 
 You will need the [RaspiAudio CoreZero S3](https://raspiaudio.com/product/corezero-s3/), [MIC+](https://raspiaudio.com/product/mic/) with microphone, a USB-C data cable and a computer. The photos show a **MIC+ marked V3.01** with an exposed 40-pin header. For the pump, add a compatible motor driver, insulated jumper leads, a two-wire brushed DC pump, suitable tubing and a supply matched to the motor. If your header is inaccessible, use a straight-through 40-pin breakout.
 
 > Disconnect both supplies before changing any connection. Keep electronics, cables and power supplies outside the splash zone. Keep liquid below the electronics and route tubing away from connectors. Use an enclosed low-voltage setup with a readily accessible motor power disconnect. The prototype has no hand-presence sensor, flow meter or leak detector. Any matching sound, including a recording, can trigger it. Do not leave it running unattended.
+
+**Full-size diagrams** &nbsp; [CoreZero S3 header](../assets/header.png) · [Pololu 2130 and both power options](../assets/driver.png)
 
 ## 1. Find the microphone
 
