@@ -106,7 +106,7 @@ void app_main(void) {
         ESP_LOGE(TAG,"audio setup failed");
         return;
     }
-    ESP_LOGI(TAG,"READY offline | Dove | MIC+ V2 | microWakeWord | %d Hz | frame=%d | BCLK=8 WS=7 DIN=15 DOUT=9 LED=39",FS,n);
+    ESP_LOGI(TAG,"READY offline | Dove | MIC+ | microWakeWord | %d Hz | frame=%d | BCLK=8 WS=7 DIN=15 DOUT=9 LED=39",FS,n);
     int scores[WINDOW]={0}, sum_scores=0, head=0, best_score=0, frames=0;
     int64_t max_us=0;
     ESP_LOGI(TAG,"cutoff=%d/256 window=%d gate=%d/110 minRMS=%d pump=%d",CUTOFF,WINDOW,MIN_ACTIVE,MIN_RMS,PUMP_ENABLED);

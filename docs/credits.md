@@ -4,6 +4,9 @@
 
 ## Hardware
 
+- Original front and overhead photographs of the assembled CoreZero S3 and MIC+ V3.01 supplied for this project. The introductory illustration is AI-assisted. The pin locations in the wiring guide use the overhead photograph, the [printed rear pin legend](https://raspiaudio.com/wp-content/uploads/2026/09/corezero-s3-rear-photo-transparent-scaled.webp) and the official pin map.
+- [MIC+ installation guide](https://forum.raspiaudio.com/t/mic-installation-guide/17) and [CoreZero power path](https://github.com/RASPIAUDIO/ZeroCore-S3/blob/main/docs/block-diagram.md).
+
 - RaspiAudio [CoreZero S3](https://raspiaudio.com/product/corezero-s3/), [40-pin reference](https://github.com/RASPIAUDIO/ZeroCore-S3/blob/main/docs/pinout.md) and [MIC+](https://raspiaudio.com/product/mic/). The product photographs come from the respective RaspiAudio pages. [Controller original](https://raspiaudio.com/wp-content/uploads/2026/09/corezero-s3-main-top-bright-straight.webp) and [MIC+ original](https://raspiaudio.com/wp-content/uploads/2018/08/1747752604487_nobg.png). Product images and names belong to their respective owners.
 - The migration follows the earlier Muse Proto capacitive bird sketch. Its pin assignments and dose timing informed this design. The driver carrier is a new example selected for this tutorial.
 - [Pololu DRV8833 carrier #2130](https://www.pololu.com/product/2130) and [Texas Instruments DRV8833 data sheet](https://www.ti.com/lit/ds/symlink/drv8833.pdf).

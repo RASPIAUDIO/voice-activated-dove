@@ -2,9 +2,17 @@
 
 # The voice-activated dove
 
-**Build a hands-free soap dispenser and teach it your own wake phrase.** This project pairs the [RaspiAudio CoreZero S3](https://raspiaudio.com/product/corezero-s3/) with the [MIC+ V2](https://raspiaudio.com/product/mic/). The ESP32-S3 listens locally, flashes the LED three times and plays a short beep. An optional motor driver turns a detection into a dose of soap.
+**Build a hands-free soap dispenser and teach it your own wake phrase.** This project pairs the [RaspiAudio CoreZero S3](https://raspiaudio.com/product/corezero-s3/) with the [MIC+](https://raspiaudio.com/product/mic/). The ESP32-S3 listens locally, flashes the LED three times and plays a short beep. An optional motor driver turns a detection into a dose of soap.
 
 [Read the illustrated white paper (PDF)](docs/voice-activated-dove.pdf) · [Wire the hardware](docs/wiring.md) · [Train your phrase](training/README.md) · [See the experiments](docs/experiments.md)
+
+## Meet the hardware
+
+[![Illustration of the real stack. The microphone is on the small blue board below the yellow button.](assets/microphone.png)](docs/wiring.md)
+
+The **dark blue board on the front edge** is the detachable microphone. The yellow square is a button. The green terminal on the right takes external speakers. The pump connects to a separate motor driver.
+
+[Find the microphone in the photo](docs/wiring.md#1-find-the-microphone) · [Count the header pins](docs/wiring.md#2-count-from-the-left) · [Wire the driver](docs/wiring.md#3-connect-the-driver) · [Pololu DRV8833 carrier #2130](https://www.pololu.com/product/2130)
 
 ## Why a dove?
 
@@ -14,7 +22,7 @@ We moved the trigger away from the wet surface. Put your palm under the beak and
 
 The detector only knows one phrase. It needs no Wi-Fi, cloud account or transcription service. Audio stays in working memory. Serial diagnostics report levels, scores and events.
 
-| [CoreZero S3](https://raspiaudio.com/product/corezero-s3/) | [MIC+ V2](https://raspiaudio.com/product/mic/) |
+| [CoreZero S3](https://raspiaudio.com/product/corezero-s3/) | [MIC+](https://raspiaudio.com/product/mic/) |
 |:---:|:---:|
 | [![CoreZero S3 controller](assets/core.webp)](https://raspiaudio.com/product/corezero-s3/) | [![RaspiAudio MIC+ sound board](assets/mic.png)](https://raspiaudio.com/product/mic/) |
 | Runs the quantized network, schedules feedback and times each dose. | Captures speech over I²S. Its speakers, button and LED let you test the build before adding plumbing. |
@@ -45,9 +53,13 @@ If the button works but speech does not, check `nonzero24` and the left/right pe
 
 The microphone delivers 16,000 samples a second per slot. The controller picks the stronger channel, removes DC and limits gain. Every 10 ms it computes 40 features from the latest 30 ms of sound. Three feature frames feed one inference. Five recent scores and a separate sound-level check decide whether to beep. A second timer prevents the motor from running twice in quick succession.
 
-![Signal wiring for the CoreZero S3, a DRV8833 carrier and the pump](assets/wiring.svg)
+### Four positions on the actual stack
 
-**Moving from the Muse Proto?** The old motor input on GPIO15 now carries microphone data. Use the [new pin table and dry-test procedure](docs/wiring.md) before connecting the driver. The drawing shows a reference carrier. Verify the markings on your own module.
+![Photo with the USB-C cable facing you, showing GPIO1 at pin 11, GPIO2 at pin 13, ground at pin 14 and conditional 5 V at pin 4](assets/header.png)
+
+Start with **11 → AIN1**, **13 → AIN2** and **14 → GND** on the example carrier. Keep pin 4 disconnected unless you have checked the pump and the entire 5 V supply path. Follow the [motor supply options](docs/wiring.md#4-choose-one-motor-supply) before powering anything.
+
+**Moving from the Muse Proto?** The old motor input on GPIO15 now carries microphone data. Use the [new pin table and dry-test procedure](docs/wiring.md) before connecting the driver. Verify the markings on your own module. The carrier is an example and is absent from both photos.
 
 ## Make the bird yours
 

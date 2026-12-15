@@ -3,11 +3,11 @@
 <rect width="1200" height="566" rx="20" fill="#eef6f5"/>
 <g font-family="Arial, Helvetica, sans-serif" fill="#103344">
 <text x="44" y="58" font-size="32" font-weight="bold">From a voice event to a measured dose</text>
-<text x="45" y="94" font-size="21">Signal diagram   /   Physical header numbers   /   Power off while wiring</text>
+<text x="45" y="94" font-size="21">Separate motor supply   /   Physical pin numbers   /   Disconnect power before wiring</text>
 <rect x="44" y="139" width="362" height="273" rx="16" fill="#103344"/>
 <rect x="567" y="139" width="285" height="273" rx="16" fill="#103344"/>
 <g fill="white" font-weight="bold" font-size="25">
-<text x="70" y="179">CoreZero S3 + MIC+ V2</text><text x="590" y="179">Pololu 2130</text>
+<text x="70" y="179">CoreZero S3 + MIC+</text><text x="590" y="179">Pololu 2130</text>
 </g>
 <g fill="#a8d7dc" font-size="20"><text x="70" y="211">40-pin stack   /   3.3 V logic</text><text x="590" y="211">DRV8833   /   bridge A</text></g>
 <g stroke-width="6" fill="none">
