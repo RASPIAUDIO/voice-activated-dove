@@ -9,8 +9,8 @@
 #define IN1 GPIO_NUM_1
 #define IN2 GPIO_NUM_2
 
-_Static_assert(PULSE_MS > 0 && PULSE_MS <= 1500, "Check dose duration");
-_Static_assert(COOLDOWN_MS >= 10000, "Keep at least 10 seconds between doses");
+_Static_assert(PULSE_MS > 0 && PULSE_MS <= (DOVE_ONE_WIRE ? 3000 : 1500), "Check dose duration");
+_Static_assert(COOLDOWN_MS >= (DOVE_ONE_WIRE ? 5000 : 10000), "Check cooldown");
 
 static esp_timer_handle_t stop_timer;
 static portMUX_TYPE guard = portMUX_INITIALIZER_UNLOCKED;
@@ -31,8 +31,12 @@ static void stop(void *arg) {
 
 void pump_init(void) {
 #if PUMP_ENABLED
+#if DOVE_ONE_WIRE
+    const gpio_num_t pins[] = {IN1};
+#else
     const gpio_num_t pins[] = {IN2, IN1};
-    for (int i = 0; i < 2; ++i) {
+#endif
+    for (size_t i = 0; i < sizeof(pins) / sizeof(pins[0]); ++i) {
         ESP_ERROR_CHECK(gpio_set_level(pins[i], 0));
         const gpio_config_t cfg = {
             .pin_bit_mask = 1ULL << pins[i],
@@ -46,7 +50,15 @@ void pump_init(void) {
     ESP_ERROR_CHECK(esp_timer_create(&args, &stop_timer));
 }
 
-void pump_request(void) {
+bool pump_ready(void) {
+    const int64_t now = esp_timer_get_time();
+    portENTER_CRITICAL(&guard);
+    const bool ready = !busy && now >= ready_at;
+    portEXIT_CRITICAL(&guard);
+    return ready;
+}
+
+bool pump_request(void) {
     const int64_t now = esp_timer_get_time();
     portENTER_CRITICAL(&guard);
     const bool accept = !busy && now >= ready_at;
@@ -54,7 +66,7 @@ void pump_request(void) {
     portEXIT_CRITICAL(&guard);
     if (!accept) {
         ESP_LOGI("dose", "Ignored during pulse or cooldown");
-        return;
+        return false;
     }
 #if PUMP_ENABLED
     ESP_ERROR_CHECK(gpio_set_level(IN1, 1));
@@ -62,7 +74,8 @@ void pump_request(void) {
     if (esp_timer_start_once(stop_timer, PULSE_MS * 1000ULL) != ESP_OK) {
         stop(NULL);
         ESP_LOGE("dose", "Timer error, output stopped");
-        return;
+        return false;
     }
     ESP_LOGI("dose", "%s %d ms", PUMP_ENABLED ? "ON" : "DRY RUN", PULSE_MS);
+    return true;
 }

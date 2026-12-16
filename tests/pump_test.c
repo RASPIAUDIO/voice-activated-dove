@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
+#include "../firmware/main/settings.h"
 
 #define ESP_OK 0
 #define ESP_ERROR_CHECK(x) assert((x) == 0)
@@ -30,34 +31,40 @@ static int esp_timer_create(const esp_timer_create_args_t *a, int *t) {
     return 0;
 }
 static int esp_timer_start_once(int t, uint64_t delay) {
-    assert(t == 1 && delay == 250000);
+    assert(t == 1 && delay == (DOVE_ONE_WIRE ? 3000000 : 250000));
     starts++;
     return fail ? -1 : 0;
 }
-static inline int gpio_config(const gpio_config_t *c) { return !c->pull_down_en; }
+#if PUMP_ENABLED
+static inline int gpio_config(const gpio_config_t *c) {
+    assert(!DOVE_ONE_WIRE || c->pin_bit_mask == 2);
+    return !c->pull_down_en;
+}
 static inline int gpio_set_level(int pin, int value) {
-    assert(pin == 1 || (pin == 2 && !value));
+    assert(pin == 1 || (!DOVE_ONE_WIRE && pin == 2 && !value));
     pins[pin] = value;
     writes++;
     return 0;
 }
+#endif
 #include "../firmware/main/pump.c"
 
 int main(void) {
     pump_init();
     assert(!pins[1] && !pins[2]);
-    pump_request();
-    pump_request();
+    assert(pump_ready() && pump_request());
+    assert(!pump_ready() && !pump_request());
     assert(starts == 1 && pins[1] == PUMP_ENABLED);
-    clock_us = 250000;
+    clock_us = DOVE_ONE_WIRE ? 3000000 : 250000;
     callback(NULL);
     assert(!pins[1]);
-    clock_us += 9999999;
-    pump_request();
+    clock_us += DOVE_ONE_WIRE ? 4999999 : 9999999;
+    assert(!pump_ready() && !pump_request());
     assert(starts == 1);
     clock_us++;
     fail = true;
-    pump_request();
+    assert(pump_ready() && !pump_request());
+    assert(!pump_ready());
     assert(starts == 2 && !pins[1]);
     assert(PUMP_ENABLED ? writes > 0 : writes == 0);
     return 0;

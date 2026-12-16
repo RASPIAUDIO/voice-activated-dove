@@ -6,6 +6,15 @@
 
 [Read the illustrated white paper (PDF)](docs/voice-activated-dove.pdf) · [Photo wiring guide (PDF)](docs/wiring-guide.pdf) · [Wire the hardware](docs/wiring.md) · [Train your phrase](training/README.md) · [See the experiments](docs/experiments.md)
 
+## Choose how the dove responds
+
+| Build | Feedback | Driver inputs | Pump time | Pause after shutoff |
+|---|---|---|---:|---:|
+| [Starter](#first-beep-in-four-steps) | Beep and three flashes | Pins 11 and 13 | 250 ms | 10 s |
+| [Spoken reply](docs/one-wire.md) | [Original French recording](assets/cacabribri.wav) and three flashes | Pin 11 only, AIN2 held low at the driver | 3 s | 5 s |
+
+Both start with the motor disabled. The printed guides show the starter circuit. For the original bird with a single control lead, follow the [one-wire instructions](docs/one-wire.md) before connecting the driver.
+
 ## Meet the hardware
 
 [![Illustration of the real stack. The microphone is on the small blue board below the yellow button.](assets/microphone.png)](docs/wiring.md)
@@ -57,9 +66,9 @@ The microphone delivers 16,000 samples a second per slot. The controller picks t
 
 ### Four positions on the actual stack
 
-![Photo with the USB-C cable facing you, showing GPIO1 at pin 11, GPIO2 at pin 13, ground at pin 14 and conditional 5 V at pin 4](assets/header.png)
+![Photo with the USB-C cable facing you, showing GPIO1 at pin 11, GPIO2 at pin 13, ground at pin 6 and conditional 5 V at pin 4](assets/header.png)
 
-Start with **11 → AIN1**, **13 → AIN2** and **14 → GND** on the example carrier. Keep pin 4 disconnected unless you have checked the pump and the entire 5 V supply path. Follow the [motor supply options](docs/wiring.md#4-choose-one-motor-supply) before powering anything.
+For the starter, use **11 → AIN1**, **13 → AIN2** and **6 → GND** on the example carrier. Keep pin 4 disconnected unless you have checked the pump and the entire 5 V supply path. Follow the [motor supply options](docs/wiring.md#4-choose-one-motor-supply) before powering anything.
 
 **Moving from the Muse Proto?** The old motor input on GPIO15 now carries microphone data. Use the [new pin table and dry-test procedure](docs/wiring.md) before connecting the driver. Verify the markings on your own module. The carrier is an example and is absent from both photos.
 

@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -27,7 +28,15 @@ extern int wake_step(const int16_t *audio);
 #define GAIN 16
 static i2s_chan_handle_t tx, rx;
 static TaskHandle_t feedback_task;
+#if DOVE_ONE_WIRE
+#include "reply.h"
+#define REPLY_SAMPLES (sizeof(reply)/sizeof(reply[0]))
+_Static_assert(REPLY_SAMPLES >= 87 * BLOCK && REPLY_SAMPLES % BLOCK == 0, "Regenerate reply.h");
+_Static_assert(OUTPUT_DIVISOR > 0, "Check speaker level");
+static atomic_bool playing;
+#else
 static int16_t beep[BEEP_SAMPLES];
+#endif
 static const char *TAG="MIC2";
 
 static void start_audio(void) {
@@ -52,12 +61,56 @@ static void start_audio(void) {
     ESP_ERROR_CHECK(gpio_set_pull_mode(MIC_DATA,GPIO_PULLDOWN_ONLY));
     ESP_ERROR_CHECK(i2s_channel_enable(tx));
     ESP_ERROR_CHECK(i2s_channel_enable(rx));
+#if !DOVE_ONE_WIRE
     for(int i=0;i<BEEP_SAMPLES;i++){
         float env=fminf(1.f,fminf(i,BEEP_SAMPLES-1-i)/128.f);
         beep[i]=(int16_t)(env*2700.f*sinf(2.f*M_PI*880.f*i/FS));
     }
+#endif
 }
 
+#if DOVE_ONE_WIRE
+// A separate task streams 10 ms at a time. The pump has its own one-shot timer.
+static void feedback(void *arg) {
+    for(;;){
+        ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
+        int32_t stereo[BLOCK*2];
+        int edges=0;
+        const int64_t start=esp_timer_get_time();
+        size_t pos=0;
+        for(;pos<REPLY_SAMPLES;pos+=BLOCK){
+            const unsigned frame=pos/BLOCK;
+            if(frame<87 && (frame%29==0 || frame%29==16)){
+                const int level=frame%29==0;
+                ESP_ERROR_CHECK(gpio_set_level(LED,level));
+                edges+=gpio_get_level(LED)==level;
+            }
+            for(int i=0;i<BLOCK;i++){
+                int32_t val=(int32_t)reply[pos+i]*65536/OUTPUT_DIVISOR;
+                stereo[2*i]=stereo[2*i+1]=val;
+            }
+            size_t sent=0;
+            esp_err_t err=i2s_channel_write(tx,stereo,sizeof(stereo),&sent,250);
+            if(err!=ESP_OK || sent!=sizeof(stereo)){
+                ESP_LOGE(TAG,"TX error %s bytes=%u",esp_err_to_name(err),(unsigned)sent);
+                break;
+            }
+        }
+        ESP_ERROR_CHECK(gpio_set_level(LED,0));
+        // Drain queued DMA blocks before allowing the microphone to rearm.
+        vTaskDelay(pdMS_TO_TICKS(80));
+        ESP_LOGI(TAG,"reply blocks=%u/%u LED=%d/6 elapsed=%lldms",
+            (unsigned)(pos/BLOCK),(unsigned)(REPLY_SAMPLES/BLOCK),edges,(long long)((esp_timer_get_time()-start)/1000));
+        atomic_store(&playing,false);
+    }
+}
+
+static void start_reply(void){
+    atomic_store(&playing,true);
+    xTaskNotifyGive(feedback_task);
+}
+
+#else
 static void play(const int16_t *samples,int count) {
     int32_t stereo[BLOCK*2];
     for(int pos=0;pos<count;pos+=BLOCK){
@@ -94,9 +147,14 @@ static void feedback(void *arg) {
     }
 }
 
+static void start_reply(void){
+    xTaskNotify(feedback_task,1,eSetValueWithOverwrite);
+}
+#endif
+
 void app_main(void) {
-    vTaskDelay(pdMS_TO_TICKS(800));
     pump_init();
+    vTaskDelay(pdMS_TO_TICKS(800));
     start_audio();
     if(!wake_init()){ESP_LOGE(TAG,"microWakeWord init failed");return;}
     const int n=BLOCK;
@@ -110,6 +168,7 @@ void app_main(void) {
     int scores[WINDOW]={0}, sum_scores=0, head=0, best_score=0, frames=0;
     int64_t max_us=0;
     ESP_LOGI(TAG,"cutoff=%d/256 window=%d gate=%d/110 minRMS=%d pump=%d",CUTOFF,WINDOW,MIN_ACTIVE,MIN_RMS,PUMP_ENABLED);
+    ESP_LOGI(TAG,"one_wire=%d run=%dms cooldown=%dms",DOVE_ONE_WIRE,PULSE_MS,COOLDOWN_MS);
     int no_signal=0;
     uint8_t active_hist[110]={0};
     int activity=0, cursor=0, max_activity=0, blocked=0;
@@ -155,14 +214,18 @@ void app_main(void) {
         const float limit=29000.f/(1+frame_peak[ch]);
         gain=fminf(limit,gain+0.04f*(GAIN-gain));
         int64_t now=esp_timer_get_time();
+#if DOVE_ONE_WIRE
+        // Suppress speaker feedback. A button check has no motor cooldown.
+        if(atomic_load(&playing))armed_at=now+(pump_ready()?800000:200000);
+#endif
         if(gpio_get_level(BUTTON)){
             pressed=0;
             released=true;
         }else if(released && ++pressed>=100){
             released=false;
-            if(now>=armed_at && frames>150){
+            if(now>=armed_at && frames>150 && (!DOVE_ONE_WIRE || pump_ready())){
                 ESP_LOGI(TAG,"BUTTON feedback check only");
-                xTaskNotify(feedback_task,1,eSetValueWithOverwrite);
+                start_reply();
                 armed_at=now+1600000;
             }
         }
@@ -210,18 +273,21 @@ void app_main(void) {
                 candidate_max=0;
             }
         }
-        if(score>=0 && sum_scores>=CUTOFF*WINDOW && activity>=MIN_ACTIVE && now>=armed_at && frames>150){
+        if(score>=0 && sum_scores>=CUTOFF*WINDOW && activity>=MIN_ACTIVE && now>=armed_at && frames>150
+           && (!DOVE_ONE_WIRE || pump_ready())){
+            // The starter still beeps on a hit during cooldown.
+            const bool accepted=pump_request();
+            if(DOVE_ONE_WIRE && !accepted)continue;
+            start_reply();
             candidate_max=0;
             triggers++;
             ESP_LOGI(TAG,"DETECTED wake phrase #%d score=%d/256 active=%d floor=%.1f",triggers,sum_scores/WINDOW,activity,noise);
-            xTaskNotify(feedback_task,1,eSetValueWithOverwrite);
-            pump_request();
             armed_at=now+1600000;
         }
         if(now>=next_log){
             no_signal=data_frames==0?no_signal+1:0;
             if(no_signal%10==3)ESP_LOGW(TAG,"NO MIC SIGNAL on either I2S slot. Check MIC+ connection and power.");
-            ESP_LOGI(TAG,"mic=%c peak L=%d R=%d clip=%d armed=%d detections=%d max=%d/256 cpu_peak=%lldus frames=%d nonzero24=%d",ch?'R':'L',peaks[0],peaks[1],clipping,now>=armed_at,triggers,best_score,(long long)max_us,frames,data_frames);
+            ESP_LOGI(TAG,"mic=%c peak L=%d R=%d clip=%d armed=%d detections=%d max=%d/256 cpu_peak=%lldus frames=%d nonzero24=%d",ch?'R':'L',peaks[0],peaks[1],clipping,now>=armed_at && (!DOVE_ONE_WIRE || pump_ready()),triggers,best_score,(long long)max_us,frames,data_frames);
             ESP_LOGI(TAG,"rmsMax=%.1f noise=%.1f min=%.1f activeMax=%d rejected=%d",max_rms,noise,threshold,max_activity,blocked);
             max_rms=0;
             max_activity=0;

@@ -8,6 +8,10 @@ You will need the [RaspiAudio CoreZero S3](https://raspiaudio.com/product/coreze
 
 **Full-size diagrams** &nbsp; [CoreZero S3 header](../assets/header.png) · [Pololu 2130 and both power options](../assets/driver.png)
 
+## Choose the control wiring
+
+This photo guide describes the two-input starter. If your existing driver has one control lead and holds AIN2 low, use the [spoken reply build](one-wire.md). It uses pin 11 and ground on pin 6. Skip pin 13 and the two-input steps below. The motor supply options still apply.
+
 ## Pump for a DIY build
 
 If you are building the dispenser from scratch, one option to try is the **Skoocom SC2201RPW**, a **5 V DC** peristaltic pump with a built-in motor and two leads. The rollers squeeze a tube to dispense liquid. This pump does not make foam. **We have not tested it in the dove or with our soap.**
@@ -30,14 +34,16 @@ The **small, dark blue vertical PCB below the yellow button** is the detachable 
 
 Put the USB-C socket toward you and the green terminal on the right. Look down at the top of the stack, using this photograph rather than the cover illustration for counting. The back row starts at pin **2**. The row closer to the speakers starts at pin **1**. Confirm the pin numbers against the underside of your CoreZero. Turning it over reverses the left-to-right view.
 
-![The physical pin map on the overhead photo, with pins 4, 11, 13 and 14 marked](../assets/header.png)
+![The physical pin map on the overhead photo, with pins 4, 6, 11 and 13 marked](../assets/header.png)
 
 | Physical position | Find it in the photo | CoreZero S3 | Pololu 2130 |
 |---|---|---|---|
+| 4 | Second column, back row | 5 V | VIN **only for verified option B** |
+| 6 | Third column, back row | GND | Left GND |
 | 11 | Sixth column, front row | GPIO1 | AIN1 |
 | 13 | Seventh column, front row | GPIO2 | AIN2 |
-| 14 | Seventh column, back row | GND | Left GND |
-| 4 | Second column, back row | 5 V | VIN **only for verified option B** |
+
+The first three pins along the back row are **2 (5 V), 4 (5 V), 6 (GND)**. Leave pin 2 unused. Pins 4 and 6 are adjacent for the single-supply option. The start marker only shows the direction to count.
 
 Use individual insulated female contacts on the exposed header. Do not push loose wires into a socket already occupied by another board. Leave pin 4 free during voice and logic tests.
 
@@ -69,7 +75,7 @@ Our reference module is the **[Pololu DRV8833 dual motor driver carrier, item 21
 ![Pololu 2130 component-side layout, with square ground pads at the top, AIN2 above AIN1, VIN below the right ground and both bridge A motor outputs](../assets/driver.png)
 
 1. Hold the **component side** toward you, with both square ground pads at the top. On the back, the printed labels are mirrored relative to this drawing. Verify the labels before soldering headers.
-2. On the left, **AIN2 is above AIN1**. Count from the top. The fifth hole takes pin 13, the sixth takes pin 11. The upper-left GND takes pin 14.
+2. On the left, **AIN2 is above AIN1**. Count from the top. The fifth hole takes pin 13, the sixth takes pin 11. The upper-left GND takes pin 6.
 3. On the right, **VIN is the second hole from the top**, directly below the square GND pad. The fifth and sixth holes are AOUT2 and AOUT1. Connect the two pump wires across those outputs. Leave bridge B unused.
 4. Choose one power option below. Never connect a motor lead directly to a GPIO. The logic inputs use 3.3 V. The driver switches motor current.
 
@@ -77,7 +83,7 @@ Our reference module is the **[Pololu DRV8833 dual motor driver carrier, item 21
 
 ### A · Separate motor supply
 
-Use this arrangement when the current available from the stack is unknown. Power the CoreZero and MIC+ by USB-C. Leave physical pin 4 disconnected. Motor supply **+** goes to **VIN** and **−** goes to the upper-right **GND** on the carrier. Pin 14 still connects to the upper-left GND for a common reference. Motor current returns directly to its supply.
+Use this arrangement when the current available from the stack is unknown. Power the CoreZero and MIC+ by USB-C. Leave physical pin 4 disconnected. Motor supply **+** goes to **VIN** and **−** goes to the upper-right **GND** on the carrier. Pin 6 still connects to the upper-left GND for a common reference. Motor current returns directly to its supply.
 
 ![Independent motor supply and shared ground](../assets/wiring.svg)
 
@@ -85,7 +91,7 @@ Use this arrangement when the current available from the stack is unknown. Power
 
 The [CoreZero power diagram](https://github.com/RASPIAUDIO/ZeroCore-S3/blob/main/docs/block-diagram.md) confirms the 5 V header rail shares the USB supply. It does **not** give a current rating for the header. Check the pump's rated voltage, startup and stall current, the MIC+ and controller load, USB source, cable, protection circuit, connectors and wiring. Without a verified current budget, use A.
 
-Only for a compatible **5 V pump** with adequate headroom, connect physical **pin 4 → VIN** and **pin 14 → GND**. Keep the two signal connections from step 2. The second carrier ground may stay open. There is **no separate motor supply** in this configuration. Never parallel a second supply with the 5 V rail. The number printed on the USB cable alone cannot establish the available current.
+Only for a compatible **5 V pump** with adequate headroom, connect physical **pin 4 → VIN** and **pin 6 → GND**. Keep the two signal connections from step 2. The second carrier ground may stay open. There is **no separate motor supply** in this configuration. Never parallel a second supply with the 5 V rail. The number printed on the USB cable alone cannot establish the available current.
 
 ### Limits for this carrier
 
@@ -96,7 +102,7 @@ The carrier pulls SLP high and its bridge inputs low. Leave SLP and bridge B unu
 ## 5. Commission in stages
 
 1. **Software only.** Follow the [quick start](../README.md). Leave `PUMP_ENABLED` at 0. No motor pins are driven. Check the log for dry runs. Repeat a valid phrase after three seconds. A second beep is possible, but the dose should be refused during cooldown. Try ordinary speech, running water and nearby music.
-2. **Logic only.** Disconnect the pump and motor supply. Verify pins 11 and 13 are available on your specific stack. Set `PUMP_ENABLED` to 1 in [settings.h](../firmware/main/settings.h), rebuild and flash. Use a scope or logic analyzer referenced to pin 14. Expect both lines low at idle, a 250 ms high on pin 11 and no high on pin 13. Check boot, reset, button and repeated speech.
+2. **Logic only.** Disconnect the pump and motor supply. Verify pins 11 and 13 are available on your specific stack. Set `PUMP_ENABLED` to 1 in [settings.h](../firmware/main/settings.h), rebuild and flash. Use a scope or logic analyzer referenced to pin 6. Expect both lines low at idle, a 250 ms high on pin 11 and no high on pin 13. Check boot, reset, button and repeated speech.
 3. **Driver only.** Power down. Connect the driver, leave the pump off its outputs, then apply logic power followed by motor power for option A. For a qualified option B, plugging in USB powers both boards and the driver. Check the differential output during a command. Remove all power before changing wiring.
 4. **Wet path.** Secure the tubing over a catch cup, prime as required by the pump maker and keep the boards dry. Attach the pump with power off. Check direction with a short dose. If reversed, disconnect power and swap the two pump leads. Stop if the board resets or the motor stalls.
 
@@ -104,4 +110,4 @@ The carrier pulls SLP high and its bridge inputs low. Leave SLP and bridge B unu
 
 The earlier pump ran for 1,500 ms. Start at **250 ms** on the new setup. Measure ten doses after priming, divide by ten and adjust in small increments. For example, 8 mL across ten pulses is 0.8 mL per dose. A first estimate for 1 mL is 250 × 1 / 0.8 ≈ 313 ms. Measure again. Viscosity and startup delay make short pulses nonlinear.
 
-[The timer](../firmware/main/pump.c) starts a ten-second cooldown **after** the output goes low. It ignores extra requests instead of queuing them. The firmware caps the configured pulse at 1,500 ms. This software timer cannot guarantee shutdown after a hardware fault or a stalled processor. Add an independent cutoff for any installation where a stuck pump could cause damage. Restore `PUMP_ENABLED 0` and reflash before further voice experiments.
+For the starter, [the timer](../firmware/main/pump.c) starts a ten-second cooldown **after** the output goes low. It ignores extra requests instead of queuing them. The starter caps the configured pulse at 1,500 ms. The [one-wire build](one-wire.md) allows up to 3,000 ms and waits five seconds after shutoff. This software timer cannot guarantee shutdown after a hardware fault or a stalled processor. Add an independent cutoff for any installation where a stuck pump could cause damage. Restore `PUMP_ENABLED 0` and reflash before further voice experiments.

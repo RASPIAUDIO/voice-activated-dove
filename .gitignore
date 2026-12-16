@@ -11,3 +11,6 @@ __pycache__/
 *.log
 *.weights.h5
 .DS_Store
+firmware/main/reply.h
+firmware/build-*/
+!assets/cacabribri.wav
