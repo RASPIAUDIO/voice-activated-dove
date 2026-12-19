@@ -12,7 +12,7 @@
 #define WINDOW 5
 #define MIN_RMS 12
 #if DOVE_ONE_WIRE
-#define CUTOFF 248
+#define CUTOFF 252
 #define MIN_ACTIVE 26
 #define PULSE_MS 3000
 #define COOLDOWN_MS 5000

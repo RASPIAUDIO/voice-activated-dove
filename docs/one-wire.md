@@ -47,9 +47,9 @@ With USB-C toward you and the green speaker terminal on the right, pin 11 is the
    idf.py -B build-voice -p COM73 flash monitor
    ~~~
 
-3. Check for `pump=0` and `one_wire=1 run=3000ms cooldown=5000ms`. Hold the yellow button for one second to test playback alone. The stock clip should log `reply blocks=768/768 LED=6/6`. The output amplitude is divided by eight because higher levels distorted the sound on our MIC+ V3.01.
+3. Check the boot log for `cutoff=252/256 window=5 gate=26/110`, `pump=0` and `one_wire=1 run=3000ms cooldown=5000ms`. Hold the yellow button for one second to test playback alone. The stock clip should log `reply blocks=768/768 LED=6/6`. The output amplitude is divided by eight because higher levels distorted the sound on our MIC+ V3.01.
 
-4. After the button test finishes, say the phrase. Look for `DRY RUN 3000 ms` and `OFF, cooldown 5000 ms`. The public build uses the [starter classifier](experiments.md) with a stricter threshold of 248/256 over five scores and 26 active frames out of 110. Voice performance can differ from the private V5 prototype. Test ordinary conversation and running water before enabling dispensing.
+4. After the button test finishes, say the phrase. Look for `DRY RUN 3000 ms` and `OFF, cooldown 5000 ms`. The firmware requires a five-score average of at least 252/256 from the [starter classifier](experiments.md) and at least 26 active frames in the last 110. This higher threshold may reduce false triggers at the cost of missing some valid commands. Voice performance can differ from the private V5 prototype. Test ordinary conversation and running water before enabling dispensing.
 
 5. With the pump still disconnected, set `PUMP_ENABLED` to `1`, rebuild and flash. Verify pin 11 against pin 6 with a logic analyzer. Expect a three-second high pulse and at least five seconds low. Check that the button alone leaves the output low. Power down before connecting the pump. Keep electronics dry and [measure the dose](wiring.md#6-calibrate-with-the-actual-soap) over a catch cup. Adjust `PULSE_MS` for the pump and soap you use. Restore `PUMP_ENABLED 0` for further voice tests.
 
