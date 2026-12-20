@@ -1,0 +1,15 @@
+{
+  "mode": "ambient",
+  "note": "Robinet ouvert",
+  "started_at": "2026-12-20T13:22:27.572711+01:00",
+  "status": "complete",
+  "sample_rate": 16000,
+  "cutoff": 248,
+  "model_sha256_prefix": "2b036da1",
+  "frames": 2002,
+  "lost_frames": 0,
+  "crc_errors": 0,
+  "detections": 0,
+  "audio_seconds": 20.02,
+  "clips": []
+}

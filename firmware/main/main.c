@@ -13,6 +13,9 @@ extern bool wake_init(void);
 extern int wake_step(const int16_t *audio);
 #include "settings.h"
 #include "pump.h"
+#if DOVE_COLLECTION
+#include "collection.h"
+#endif
 
 
 // CoreZero S3 header pins 12, 35, 38, 40, 22 and 16 respectively.
@@ -28,14 +31,13 @@ extern int wake_step(const int16_t *audio);
 #define GAIN 16
 static i2s_chan_handle_t tx, rx;
 static TaskHandle_t feedback_task;
+static int16_t beep[BEEP_SAMPLES];
 #if DOVE_ONE_WIRE
 #include "reply.h"
 #define REPLY_SAMPLES (sizeof(reply)/sizeof(reply[0]))
 _Static_assert(REPLY_SAMPLES >= 87 * BLOCK && REPLY_SAMPLES % BLOCK == 0, "Regenerate reply.h");
 _Static_assert(OUTPUT_DIVISOR > 0, "Check speaker level");
 static atomic_bool playing;
-#else
-static int16_t beep[BEEP_SAMPLES];
 #endif
 static const char *TAG="MIC2";
 
@@ -61,12 +63,27 @@ static void start_audio(void) {
     ESP_ERROR_CHECK(gpio_set_pull_mode(MIC_DATA,GPIO_PULLDOWN_ONLY));
     ESP_ERROR_CHECK(i2s_channel_enable(tx));
     ESP_ERROR_CHECK(i2s_channel_enable(rx));
-#if !DOVE_ONE_WIRE
     for(int i=0;i<BEEP_SAMPLES;i++){
         float env=fminf(1.f,fminf(i,BEEP_SAMPLES-1-i)/128.f);
         beep[i]=(int16_t)(env*2700.f*sinf(2.f*M_PI*880.f*i/FS));
     }
-#endif
+}
+
+static bool play(const int16_t *samples,int count) {
+    int32_t stereo[BLOCK*2];
+    for(int pos=0;pos<count;pos+=BLOCK){
+        for(int i=0;i<BLOCK;i++){
+            int32_t val=(pos+i<count)?(int32_t)samples[pos+i]*65536:0;
+            stereo[2*i]=stereo[2*i+1]=val;
+        }
+        size_t sent=0;
+        esp_err_t err=i2s_channel_write(tx,stereo,sizeof(stereo),&sent,250);
+        if(err!=ESP_OK || sent!=sizeof(stereo)){
+            ESP_LOGE(TAG,"TX error %s bytes=%u",esp_err_to_name(err),(unsigned)sent);
+            return false;
+        }
+    }
+    return true;
 }
 
 #if DOVE_ONE_WIRE
@@ -111,22 +128,6 @@ static void start_reply(void){
 }
 
 #else
-static void play(const int16_t *samples,int count) {
-    int32_t stereo[BLOCK*2];
-    for(int pos=0;pos<count;pos+=BLOCK){
-        for(int i=0;i<BLOCK;i++){
-            int32_t val=(pos+i<count)?(int32_t)samples[pos+i]*65536:0;
-            stereo[2*i]=stereo[2*i+1]=val;
-        }
-        size_t sent=0;
-        esp_err_t err=i2s_channel_write(tx,stereo,sizeof(stereo),&sent,250);
-        if(err!=ESP_OK || sent!=sizeof(stereo)){
-            ESP_LOGE(TAG,"TX error %s bytes=%u",esp_err_to_name(err),(unsigned)sent);
-            return;
-        }
-    }
-}
-
 static void feedback(void *arg) {
     for(;;){
         uint32_t msg=0;
@@ -160,20 +161,36 @@ void app_main(void) {
     const int n=BLOCK;
     int32_t *raw=calloc(2*n,sizeof(int32_t));
     int16_t *mono=calloc(n,sizeof(int16_t));
-    if(n<=0 || !raw || !mono || xTaskCreatePinnedToCore(feedback,"feedback",6144,NULL,5,&feedback_task,1)!=pdPASS){
+    if(n<=0 || !raw || !mono || (!DOVE_COLLECTION &&
+       xTaskCreatePinnedToCore(feedback,"feedback",6144,NULL,5,&feedback_task,1)!=pdPASS)){
         ESP_LOGE(TAG,"audio setup failed");
         return;
+    }
+    if(play(beep,BEEP_SAMPLES)){
+        vTaskDelay(pdMS_TO_TICKS(80));
+        ESP_LOGI(TAG,"Startup beep: 880 Hz, %d ms",BEEP_SAMPLES*1000/FS);
     }
     ESP_LOGI(TAG,"READY offline | Dove | MIC+ | microWakeWord | %d Hz | frame=%d | BCLK=8 WS=7 DIN=15 DOUT=9 LED=39",FS,n);
     int scores[WINDOW]={0}, sum_scores=0, head=0, best_score=0, frames=0;
     int64_t max_us=0;
     ESP_LOGI(TAG,"cutoff=%d/256 window=%d gate=%d/110 minRMS=%d pump=%d",CUTOFF,WINDOW,MIN_ACTIVE,MIN_RMS,PUMP_ENABLED);
     ESP_LOGI(TAG,"one_wire=%d run=%dms cooldown=%dms",DOVE_ONE_WIRE,PULSE_MS,COOLDOWN_MS);
+#if DOVE_ONE_WIRE
+    ESP_LOGI(TAG,"Adaptive activity gate | background RMS on/off=%.0f/%.0f | multipliers=%.2f/%.2f",
+             ACTIVITY_NOISY_ENTER_RMS,ACTIVITY_NOISY_EXIT_RMS,
+             ACTIVITY_NOISE_MULTIPLIER,ACTIVITY_NOISY_MULTIPLIER);
+#endif
+#if DOVE_COLLECTION
+    _Static_assert(BLOCK == COLLECTION_SAMPLES && FS == COLLECTION_SAMPLE_RATE, "USB audio format mismatch");
+    ESP_LOGI(TAG,"COLLECTION USB ready | %d Hz PCM16 mono",FS);
+    ESP_ERROR_CHECK(collection_init());
+#endif
     int no_signal=0;
     uint8_t active_hist[110]={0};
     int activity=0, cursor=0, max_activity=0, blocked=0;
     int candidate_max=0, candidate_active=0;
     float noise=3.f, max_rms=0;
+    bool noisy_background=false;
     int64_t next_arm_log=0;
     int data_frames=0;
     float gain=GAIN;
@@ -182,11 +199,17 @@ void app_main(void) {
     int64_t next_log=0,armed_at=esp_timer_get_time()+500000;
     int pressed=0;
     bool released=false;
+#if DOVE_COLLECTION
+    int16_t captured[BLOCK];
+#endif
     for(;;){
         size_t bytes=0;
         esp_err_t err=i2s_channel_read(rx,raw,n*8,&bytes,500);
         if(err!=ESP_OK || bytes!=n*8){
             ESP_LOGE(TAG,"RX error %s bytes=%u",esp_err_to_name(err),(unsigned)bytes);
+#if DOVE_COLLECTION
+            collection_skip_frame();
+#endif
             continue;
         }
         // Reject DC on both slots. Keep the more active slot with hysteresis.
@@ -218,10 +241,10 @@ void app_main(void) {
         // Suppress speaker feedback. A button check has no motor cooldown.
         if(atomic_load(&playing))armed_at=now+(pump_ready()?800000:200000);
 #endif
-        if(gpio_get_level(BUTTON)){
+        if(!DOVE_COLLECTION && gpio_get_level(BUTTON)){
             pressed=0;
             released=true;
-        }else if(released && ++pressed>=100){
+        }else if(!DOVE_COLLECTION && released && ++pressed>=100){
             released=false;
             if(now>=armed_at && frames>150 && (!DOVE_ONE_WIRE || pump_ready())){
                 ESP_LOGI(TAG,"BUTTON feedback check only");
@@ -229,13 +252,18 @@ void app_main(void) {
                 armed_at=now+1600000;
             }
         }
+        const bool listening = now>=armed_at;
         float power_rms=0;
         for(int i=0;i<n;i++){
             float sample=raw[2*i+ch]/256.f;
             power_rms+=sample*sample;
             int val=(int)(sample*gain);
             if(abs(val)>32767)clipping++;
-            mono[i]=now<armed_at?0:(val>32767?32767:val< -32768?-32768:val);
+            const int16_t pcm=val>32767?32767:val< -32768?-32768:val;
+            mono[i]=listening?pcm:0;
+#if DOVE_COLLECTION
+            captured[i]=pcm;
+#endif
         }
         float rms=sqrtf(power_rms/n);
         max_rms=fmaxf(rms,max_rms);
@@ -243,14 +271,22 @@ void app_main(void) {
         if(now>=armed_at){
             if(rms<noise)noise+=0.08f*(rms-noise);
             else noise+=0.004f*fminf(rms-noise,noise+1);
+#if DOVE_ONE_WIRE
+            // Use the slow noise floor with hysteresis so a syllable doesn't switch modes.
+            noisy_background=noise>=(noisy_background?ACTIVITY_NOISY_EXIT_RMS:ACTIVITY_NOISY_ENTER_RMS);
+#endif
         }
-        float threshold=fmaxf((float)MIN_RMS,3.0f*noise);
+        const float multiplier=noisy_background?ACTIVITY_NOISY_MULTIPLIER:ACTIVITY_NOISE_MULTIPLIER;
+        const float threshold=fmaxf((float)MIN_RMS,multiplier*noise);
         activity-=active_hist[cursor];
         active_hist[cursor]=(now>=armed_at && rms>=threshold);
         activity+=active_hist[cursor];
         cursor=(cursor+1)%110;
         if(activity>max_activity)max_activity=activity;
         int score=wake_step(mono);
+#if DOVE_COLLECTION
+        bool detected=false;
+#endif
         int64_t elapsed=esp_timer_get_time()-now;
         if(elapsed>max_us)max_us=elapsed;
         frames++;
@@ -277,13 +313,20 @@ void app_main(void) {
            && (!DOVE_ONE_WIRE || pump_ready())){
             // The starter still beeps on a hit during cooldown.
             const bool accepted=pump_request();
-            if(DOVE_ONE_WIRE && !accepted)continue;
-            start_reply();
-            candidate_max=0;
-            triggers++;
-            ESP_LOGI(TAG,"DETECTED wake phrase #%d score=%d/256 active=%d floor=%.1f",triggers,sum_scores/WINDOW,activity,noise);
-            armed_at=now+1600000;
+            if(!DOVE_ONE_WIRE || accepted){
+                if(!DOVE_COLLECTION)start_reply();
+                candidate_max=0;
+                triggers++;
+                ESP_LOGI(TAG,"DETECTED wake phrase #%d score=%d/256 active=%d floor=%.1f",triggers,sum_scores/WINDOW,activity,noise);
+                armed_at=now+1600000;
+#if DOVE_COLLECTION
+                detected=true;
+#endif
+            }
         }
+#if DOVE_COLLECTION
+        collection_publish(captured,score,sum_scores,activity,listening,detected,noisy_background);
+#endif
         if(now>=next_log){
             no_signal=data_frames==0?no_signal+1:0;
             if(no_signal%10==3)ESP_LOGW(TAG,"NO MIC SIGNAL on either I2S slot. Check MIC+ connection and power.");

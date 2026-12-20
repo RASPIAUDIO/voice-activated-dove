@@ -13,4 +13,6 @@ __pycache__/
 .DS_Store
 firmware/main/reply.h
 firmware/build-*/
+/captures/
 !assets/cacabribri.wav
+!docs/mic-plus-essais/**/*.wav

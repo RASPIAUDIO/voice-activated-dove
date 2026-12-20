@@ -4,7 +4,7 @@
 
 **Build a hands-free soap dispenser and teach it your own wake phrase.** This project pairs the [RaspiAudio CoreZero S3](https://raspiaudio.com/product/corezero-s3/) with the [MIC+](https://raspiaudio.com/product/mic/). The ESP32-S3 listens locally, flashes the LED three times and plays a short beep. An optional motor driver turns a detection into a dose of soap.
 
-[Read the illustrated white paper (PDF)](docs/voice-activated-dove.pdf) · [Photo wiring guide (PDF)](docs/wiring-guide.pdf) · [Wire the hardware](docs/wiring.md) · [Train your phrase](training/README.md) · [See the experiments](docs/experiments.md)
+[Read the illustrated white paper (PDF)](docs/voice-activated-dove.pdf) · [Photo wiring guide (PDF)](docs/wiring-guide.pdf) · [Wire the hardware](docs/wiring.md) · [Train your phrase](training/README.md) · [See the experiments](docs/experiments.md) · [MIC+ recordings and tap tests](docs/mic-plus-essais.md)
 
 ## Choose how the dove responds
 

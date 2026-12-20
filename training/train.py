@@ -1,6 +1,9 @@
 """Train from short WAV clips, export streaming int8 and score the exported model."""
 import argparse
 import hashlib
+from importlib.metadata import version
+import json
+import tempfile
 import wave
 from pathlib import Path
 
@@ -83,6 +86,40 @@ def dataset(rows, copies):
     return np.stack(a), np.array(b, np.float32)
 
 
+def training_features(rows, copies, cache):
+    if cache is not None:
+        digest = hashlib.sha256(Path(__file__).read_bytes())
+        digest.update(f"{copies}:{np.__version__}:{version('pymicro-features')}".encode())
+        for split in ("train", "val"):
+            digest.update(split.encode())
+            for samples, label in rows[split]:
+                digest.update(len(samples).to_bytes(4, "little"))
+                digest.update(bytes([label]))
+                digest.update(samples.astype("<f8", copy=False).tobytes())
+        key = digest.hexdigest()
+        if cache.is_file():
+            try:
+                with np.load(cache, allow_pickle=False) as packed:
+                    if packed["key"].item() == key:
+                        features = tuple(packed[name] for name in ("X", "y", "V", "z"))
+                        rng.bit_generator.state = json.loads(packed["rng_state"].item())
+                        print(f"Loaded feature cache {cache}", flush=True)
+                        return features
+            except (OSError, KeyError, ValueError):
+                pass
+
+    X, y = dataset(rows["train"], copies)
+    V, z = dataset(rows["val"], 0)
+    if cache is not None:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache.parent) as temp:
+            staged = Path(temp) / "features.npz"
+            np.savez(staged, key=key, X=X, y=y, V=V, z=z, rng_state=json.dumps(rng.bit_generator.state))
+            staged.replace(cache)
+        print(f"Saved feature cache {cache}", flush=True)
+    return X, y, V, z
+
+
 def model():
     parser = argparse.ArgumentParser()
     mixednet.model_parameters(parser)
@@ -94,7 +131,7 @@ def model():
     return mixednet.model(flags, (N, 40), None)
 
 
-def evaluate(path, rows):
+def evaluate(path, rows, cutoff=244):
     """Reset stream per clip. Count score crossings, without the device's RMS gate."""
     blob = path.read_bytes()
     counts = np.zeros((2, 2), int)
@@ -114,8 +151,8 @@ def evaluate(path, rows):
             t.invoke()
             history = history[1:] + [int(t.get_tensor(o["index"]).item())]
             peak = max(peak, sum(history))
-        counts[y, int(peak >= 5 * 244)] += 1
-    print("Test at 244/256, 5 scores, no RMS gate")
+        counts[y, int(peak >= 5 * cutoff)] += 1
+    print(f"Test at {cutoff}/256, 5 scores, no RMS gate")
     print("Target hits", counts[1, 1], "/", counts[1].sum())
     print("False triggers", counts[0, 1], "/", counts[0].sum())
 
@@ -127,17 +164,20 @@ def main():
     p.add_argument("--epochs", type=int, default=16)
     p.add_argument("--copies", type=int, default=6)
     p.add_argument("--evaluate", type=Path)
+    p.add_argument("--feature-cache", type=Path, help="reusable cache of the CPU frontend features")
+    p.add_argument("--cutoff", type=int, default=244, help="score threshold for offline evaluation")
     args = p.parse_args()
+    if not 0 <= args.cutoff <= 255:
+        p.error("Cutoff must be between 0 and 255")
     tf.keras.utils.set_random_seed(42)
     rows = load(args.data)
     if args.evaluate:
-        return evaluate(args.evaluate, rows["test"])
+        return evaluate(args.evaluate, rows["test"], args.cutoff)
     if args.copies < 1 or args.epochs < 1:
         p.error("Use positive epochs and copies")
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    X, y = dataset(rows["train"], args.copies)
-    V, z = dataset(rows["val"], 0)
+    X, y, V, z = training_features(rows, args.copies, args.feature_cache)
     net = model()
     net.compile(optimizer=tf.keras.optimizers.AdamW(.002), loss="binary_crossentropy",
                 jit_compile=False)
@@ -166,7 +206,7 @@ def main():
 
     utils.convert_saved_model_to_tflite(cfg, Calibration(), str(out / "stream"),
                                         str(out), "wake.tflite", True)
-    evaluate(out / "wake.tflite", rows["test"])
+    evaluate(out / "wake.tflite", rows["test"], args.cutoff)
 
 
 if __name__ == "__main__":

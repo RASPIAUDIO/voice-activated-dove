@@ -30,7 +30,7 @@ static void stop(void *arg) {
 }
 
 void pump_init(void) {
-#if PUMP_ENABLED
+#if PUMP_ENABLED || DOVE_COLLECTION
 #if DOVE_ONE_WIRE
     const gpio_num_t pins[] = {IN1};
 #else
