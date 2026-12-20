@@ -18,7 +18,7 @@ Le firmware de collecte conserve le classifieur pendant les enregistrements et g
 
 Le CSV indique aussi le passage de la porte d’activité en mode bruit de fond élevé. Les [essais au robinet](../docs/mic-plus-essais.md) donnent les conditions de passage, les seuils et les WAV d’origine.
 
-Pour reconstruire avec ESP-IDF 5.5.3, dans `firmware/`, utilise la copie locale du modèle V5. Le nom de fichier du modèle doit rester `wake.tflite`, conformément au symbole incorporé par ESP-IDF.
+Pour reconstruire avec ESP-IDF 5.5.3, dans `firmware/`, utilise le modèle V5 ou V8 de la [préversion de collecte](../docs/micplus-v8.md). L’exemple ci-dessous utilise le V5. Le nom de fichier du modèle doit rester `wake.tflite`, conformément au symbole incorporé par ESP-IDF.
 
 ```powershell
 $v5 = (Resolve-Path build-voice/v5/wake.tflite).Path.Replace('\','/')

@@ -6,6 +6,12 @@
 
 [Read the illustrated white paper (PDF)](docs/voice-activated-dove.pdf) · [Photo wiring guide (PDF)](docs/wiring-guide.pdf) · [Wire the hardware](docs/wiring.md) · [Train your phrase](training/README.md) · [See the experiments](docs/experiments.md) · [MIC+ recordings and tap tests](docs/mic-plus-essais.md)
 
+## Try the V8 microphone experiment
+
+[Download the CoreZero S3 V8 firmware](https://github.com/RASPIAUDIO/voice-activated-dove/releases/download/v8-micplus/CoreZero-S3-MICplus-V8-collection.zip) · [Run the comparison](docs/micplus-v8.md) · [All datasets and models](https://github.com/RASPIAUDIO/voice-activated-dove/releases/tag/v8-micplus)
+
+**Collection firmware only.** V8 can stream microphone audio over USB on request. The pump and spoken reply stay off. V8 caught more commands in simulated noise than V5 and also produced more false alarms. The starter and spoken-reply builds below retain their original settings.
+
 ## Choose how the dove responds
 
 | Build | Feedback | Driver inputs | Pump time | Pause after shutoff |
@@ -31,7 +37,7 @@ The first bird had a capacitive pad. Hold a hand nearby for half a second and th
 
 We moved the trigger away from the wet surface. Put your palm under the beak and say **“Caca Colombe”** (roughly *kah-kah koh-lomb* in French). The name is a little bathroom joke. The engineering question is more serious. Can a tiny board hear the right syllables over running water without dispensing soap every time someone talks?
 
-The detector only knows one phrase. It needs no Wi-Fi, cloud account or transcription service. Audio stays in working memory. Serial diagnostics report levels, scores and events.
+The detector only knows one phrase. It needs no Wi-Fi, cloud account or transcription service. In the two normal builds, audio stays in working memory and serial diagnostics report levels, scores and events. The optional collection build can send audio to the host.
 
 | [CoreZero S3](https://raspiaudio.com/product/corezero-s3/) | [MIC+](https://raspiaudio.com/product/mic/) |
 |:---:|:---:|

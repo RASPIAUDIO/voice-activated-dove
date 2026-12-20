@@ -1,0 +1,11 @@
+# MIC+ wake word experiments · Non-commercial evaluation
+
+These files support non-commercial testing and research on the CoreZero S3. They include synthetic speech or models trained using synthetic speech. Use them only for non-commercial evaluation. Obtain the necessary permissions before any commercial use. Retain the source notices and applicable terms when sharing. The starter example in the repository is separate.
+
+- Coqui XTTS v2 used its bundled demonstration speakers. The Coqui Public Model License 1.0.0 limits use of the model and its outputs to non-commercial purposes. Terms at https://coqui.ai/cpml.txt and [the XTTS license](https://huggingface.co/coqui/XTTS-v2/blob/main/LICENSE.txt).
+- [Piper French voices](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR) include Tom, SIWIS, UPMC and MLS. See the individual voice model cards. Additional speech used [dots.tts-mf](https://huggingface.co/dots-studio/dots.tts-mf) with synthetic references. No voice generator checkpoints are included.
+- Alexis Conneau et al., [FLEURS, 2022](https://huggingface.co/datasets/google/fleurs/tree/70bb2e84b976b7e960aa89f1c648e09c59f894dd), French fr_fr, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The research pipeline filtered and scaled readings, mixed speech with background sounds and converted selected windows to features and scores. The FLAC archive does not contain original FLEURS readings.
+- [RaspiAudio MIC+ field recordings and firmware](https://github.com/RASPIAUDIO/voice-activated-dove/tree/de1a23a46e31290ffe44ce5ddfe4a0fc2db3cc5c). Denise and Henri are synthetic voices replayed over a loudspeaker. The MIC+ captured the room and ambient noise. Augmentations include cropping, filtering, speed changes and mixing.
+- [microWakeWord by Kevin Ahrendt and contributors](https://github.com/kahrendt/microWakeWord/tree/4665173cd35f1cff9a61e06fc427f124766c488e), Apache 2.0. See kw/framework/LICENSE in the training archive. [Firmware credits](https://github.com/RASPIAUDIO/voice-activated-dove/blob/de1a23a46e31290ffe44ce5ddfe4a0fc2db3cc5c/docs/credits.md) cover the ESP-IDF stack.
+
+The firmware is an experimental data collection build. The motor and spoken reply are disabled. The host can request microphone audio over USB. Record only with consent. The V8 results are PC simulations.

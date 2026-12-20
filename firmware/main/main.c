@@ -271,7 +271,7 @@ void app_main(void) {
         if(now>=armed_at){
             if(rms<noise)noise+=0.08f*(rms-noise);
             else noise+=0.004f*fminf(rms-noise,noise+1);
-#if DOVE_ONE_WIRE
+#if DOVE_ONE_WIRE && DOVE_COLLECTION
             // Use the slow noise floor with hysteresis so a syllable doesn't switch modes.
             noisy_background=noise>=(noisy_background?ACTIVITY_NOISY_EXIT_RMS:ACTIVITY_NOISY_ENTER_RMS);
 #endif

@@ -19,7 +19,12 @@
 #define ACTIVITY_NOISY_ENTER_RMS 12.0f
 #define ACTIVITY_NOISY_EXIT_RMS 9.0f
 #if DOVE_ONE_WIRE
+// Keep the deployed one-wire threshold outside the acoustic test build.
+#if DOVE_COLLECTION
 #define CUTOFF 248
+#else
+#define CUTOFF 252
+#endif
 #define MIN_ACTIVE 26
 #define PULSE_MS 3000
 #define COOLDOWN_MS 5000

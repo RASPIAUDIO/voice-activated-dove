@@ -82,7 +82,19 @@ def signal_check(played, recorded, preroll):
     return float(normalized[best]), float(rms_db_change)
 
 
+MODELS = {0x2B036DA1: "V5", 0x9CAACC5F: "V8"}
+
+
+def check_profile(frame, previous):
+    if frame.cutoff != 248 or frame.model_tag not in MODELS:
+        raise RuntimeError(f"Expected V5 or V8 at 248/256, got {frame.model_tag:08x} at {frame.cutoff}/256")
+    if previous is not None and frame.model_tag != previous:
+        raise RuntimeError("The model changed during replay")
+    return frame.model_tag
+
+
 def capture(root, cases, port, short=False):
+    model_tag = None
     usb = UsbCapture(port)
     history = deque(maxlen=40)
     last_hit = float("-inf")
@@ -102,7 +114,7 @@ def capture(root, cases, port, short=False):
                              "noisy_background"))
 
             def receive():
-                nonlocal last_hit, previous_seq, missing, sample_count, series_started, stop_at
+                nonlocal model_tag, last_hit, previous_seq, missing, sample_count, series_started, stop_at
                 for frame in usb.poll():
                     if series_started is None:
                         series_started = time.monotonic()
@@ -110,8 +122,11 @@ def capture(root, cases, port, short=False):
                             stop_at = series_started + 19.2
                     if short and (time.monotonic() >= stop_at or sample_count >= 19.2 * RATE):
                         break
-                    if (frame.cutoff, frame.model_tag) != (248, 0x2b036da1):
-                        raise RuntimeError("Le profil de la carte ne correspond pas au V5 à 248/256")
+                    if model_tag is None:
+                        model_tag = check_profile(frame, None)
+                        print(f"MIC+ {MODELS[model_tag]} · {model_tag:08x} · 248/256", flush=True)
+                    else:
+                        check_profile(frame, model_tag)
                     if previous_seq is not None:
                         step = (frame.sequence - previous_seq) & 0xFFFFFFFF
                         if step == 0 or step >= 0x80000000:
@@ -186,7 +201,8 @@ def capture(root, cases, port, short=False):
         attributed = {seq for item in results for seq in item["hits"]}
         condition = "robinet ouvert, machine à laver éteinte" if short else "robinet fermé, machine à laver éteinte"
         report = {"condition": condition, "cutoff": 248, "audio_seconds": sample_count / RATE,
-                  "model_sha256_prefix": "2b036da1", "sample_rate": RATE,
+                  "model_sha256_prefix": f"{model_tag:08x}" if model_tag is not None else None,
+                  "model": MODELS.get(model_tag), "sample_rate": RATE,
                   "lost_frames": missing, "crc_errors": usb.decoder.corrupt,
                   "background_hits": [seq for seq in all_hits if seq not in attributed], "trials": results,
                   "skipped": skipped}

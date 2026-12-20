@@ -1,6 +1,6 @@
 # What the dove actually heard
 
-[Project](../README.md) · [Training recipe](../training/README.md) · [Test record](bench.csv)
+[Project](../README.md) · [Training recipe](../training/README.md) · [Test record](bench.csv) · [V8 microphone experiment](micplus-v8.md)
 
 Two models answer different questions. **Starter** is the model you can build here. **V5** is the earlier research prototype tested with the physical MIC+. The board in the new assembly photos is marked V3.01. The old serial banner used “MIC+ V2” as a fixed label and did not detect the hardware revision. They share a streaming architecture. The weights and training sets differ.
 

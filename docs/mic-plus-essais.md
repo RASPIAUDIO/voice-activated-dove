@@ -2,6 +2,8 @@
 
 La CoreZero S3 reçoit l’audio du MIC+ à 16 kHz. Les WAV publiés sont des prises micro mono PCM16 ou les stimuli du rejeu, regroupés par séance. Les journaux CSV relient chaque bloc de 10 ms à son score et à l’activité mesurée. Les essais utilisent le modèle vocal V5 présent sur la carte, identifié par le préfixe `2b036da1`, avec un seuil de `248/256` sur cinq scores et la commande de pompe désactivée.
 
+[Essais V8, firmware de collecte et téléchargement des modèles](micplus-v8.md) · Le script de rejeu actuel identifie automatiquement le V5 et le V8 au seuil de 248/256.
+
 ## Problème à résoudre
 
 En usage réel, des déclenchements intempestifs ont été signalés. Remonter le seuil de reconnaissance rend aussi la commande plus difficile à prononcer avec succès. L’objectif est de conserver la sensibilité du V5 tout en identifiant ce qui bloque ou accepte chaque déclenchement dans la salle de bain.
