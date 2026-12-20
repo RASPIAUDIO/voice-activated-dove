@@ -12,3 +12,7 @@ for profile in 0 1; do
         echo "PASS DOVE_ONE_WIRE=$profile PUMP_ENABLED=$mode"
     done
 done
+cc -std=c11 -Wall -Werror -I"$dir" -DDOVE_ONE_WIRE=1 -DDOVE_V8_DISPENSER=1 \
+    -DPUMP_ENABLED=1 pump_test.c -o "$dir/test"
+"$dir/test"
+echo "PASS V8 dispenser with pump"

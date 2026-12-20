@@ -6,11 +6,14 @@
 
 [Read the illustrated white paper (PDF)](docs/voice-activated-dove.pdf) · [Photo wiring guide (PDF)](docs/wiring-guide.pdf) · [Wire the hardware](docs/wiring.md) · [Train your phrase](training/README.md) · [See the experiments](docs/experiments.md) · [MIC+ recordings and tap tests](docs/mic-plus-essais.md)
 
-## Try the V8 microphone experiment
+## V8 firmware for CoreZero S3 + MIC+
 
-[Download the CoreZero S3 V8 firmware](https://github.com/RASPIAUDIO/voice-activated-dove/releases/download/v8-micplus/CoreZero-S3-MICplus-V8-collection.zip) · [Run the comparison](docs/micplus-v8.md) · [All datasets and models](https://github.com/RASPIAUDIO/voice-activated-dove/releases/tag/v8-micplus)
+| Download | What happens when you say “Caca Colombe” |
+|---|---|
+| [**Dispenser · pump ON**](https://github.com/RASPIAUDIO/voice-activated-dove/releases/download/v8-dispenser/CoreZero-S3-V8-PUMP-ON-voice.zip) | GPIO1 drives the pump controller for three seconds. The original French recording and three flashes start with the pump. USB audio collection is off. |
+| [Microphone test · pump OFF](https://github.com/RASPIAUDIO/voice-activated-dove/releases/download/v8-micplus/CoreZero-S3-MICplus-V8-collection.zip) | The board reports detections and can stream audio to a USB host on request. The spoken reply stays off. |
 
-**Collection firmware only.** V8 can stream microphone audio over USB on request. The pump and spoken reply stay off. V8 caught more commands in simulated noise than V5 and also produced more false alarms. The starter and spoken-reply builds below retain their original settings.
+**Disconnect the motor before flashing.** The dispenser can run automatically after boot, including on a false detection. Read the [V8 setup and testing guide](docs/v8-dispenser.md). Both V8 downloads are experimental and intended for non-commercial evaluation. [Compare models](docs/micplus-v8.md) · [Training data](https://github.com/RASPIAUDIO/voice-activated-dove/releases/tag/v8-micplus)
 
 ## Choose how the dove responds
 
@@ -19,7 +22,7 @@
 | [Starter](#first-beep-in-four-steps) | Beep and three flashes | Pins 11 and 13 | 250 ms | 10 s |
 | [Spoken reply](docs/one-wire.md) | [Original French recording](assets/cacabribri.wav) and three flashes | Pin 11 only, AIN2 held low at the driver | 3 s | 5 s |
 
-Both start with the motor disabled. The printed guides show the starter circuit. For the original bird with a single control lead, follow the [one-wire instructions](docs/one-wire.md) before connecting the driver.
+Both source builds above start with the motor disabled. The V8 dispenser download already enables it. The printed guides show the starter circuit. For the original bird with a single control lead, follow the [one-wire instructions](docs/one-wire.md) before connecting the driver.
 
 ## Meet the hardware
 
@@ -44,7 +47,7 @@ The detector only knows one phrase. It needs no Wi-Fi, cloud account or transcri
 | [![CoreZero S3 controller](assets/core.webp)](https://raspiaudio.com/product/corezero-s3/) | [![RaspiAudio MIC+ sound board](assets/mic.png)](https://raspiaudio.com/product/mic/) |
 | Runs the quantized network, schedules feedback and times each dose. | Captures speech over I²S. Its speakers, button and LED let you test the build before adding plumbing. |
 
-> **Start with the pump disconnected.** The public firmware ships with motor output disabled. Its included model is a small, reproducible teaching example. The separate V5 research prototype was tested acoustically on the boards. The motor adaptation has been compiled but has not been tested with a pump.
+> **Start with the pump disconnected.** The starter source build defaults to motor output disabled. Its included model is a small, reproducible teaching example. The separate V8 dispenser download enables the pump. It still needs a physical test.
 
 ## First beep in four steps
 

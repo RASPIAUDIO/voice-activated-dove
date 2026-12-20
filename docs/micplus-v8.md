@@ -2,7 +2,7 @@
 
 [Project](../README.md) · [Download V8 firmware](https://github.com/RASPIAUDIO/voice-activated-dove/releases/download/v8-micplus/CoreZero-S3-MICplus-V8-collection.zip) · [All release files](https://github.com/RASPIAUDIO/voice-activated-dove/releases/tag/v8-micplus) · [Recordings](mic-plus-essais.md) · [Scores](../experiments/micplus-v8/results.csv)
 
-**This is a non-commercial research build for microphone tests.** The pump, spoken response and feedback button stay off. A host can request microphone audio and scores over USB. Use it with consent and the motor disconnected. The regular one-wire dispenser still uses 252/256 with the fixed activity gate. The experiment uses 248/256 and the adaptive gate.
+**This is a non-commercial research build for microphone tests.** The pump, spoken response and feedback button stay off. A host can request microphone audio and scores over USB. Use it with consent and the motor disconnected. This experiment uses 248/256 and the adaptive gate. The separate [V8 dispenser](v8-dispenser.md) uses 252/256 with the adaptive gate and enables the motor and spoken reply.
 
 ## What changed?
 

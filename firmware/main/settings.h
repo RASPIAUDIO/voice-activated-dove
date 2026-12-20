@@ -11,6 +11,13 @@
 #ifndef DOVE_COLLECTION
 #define DOVE_COLLECTION 0
 #endif
+#ifndef DOVE_V8_DISPENSER
+#define DOVE_V8_DISPENSER 0
+#endif
+#if DOVE_V8_DISPENSER && (!DOVE_ONE_WIRE || DOVE_COLLECTION)
+#error "V8 dispensing uses the one-wire driver and disables USB collection"
+#endif
+#define DOVE_ADAPTIVE_GATE (DOVE_ONE_WIRE && (DOVE_COLLECTION || DOVE_V8_DISPENSER))
 
 #define WINDOW 5
 #define MIN_RMS 12

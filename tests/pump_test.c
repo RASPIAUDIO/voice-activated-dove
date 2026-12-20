@@ -4,6 +4,11 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "../firmware/main/settings.h"
+#if DOVE_V8_DISPENSER
+_Static_assert(DOVE_ONE_WIRE && DOVE_ADAPTIVE_GATE && !DOVE_COLLECTION, "V8 dispensing profile");
+_Static_assert(CUTOFF == 252 && WINDOW == 5 && MIN_ACTIVE == 26, "V8 detection settings");
+_Static_assert(OUTPUT_DIVISOR == 8, "MIC+ playback amplitude");
+#endif
 
 #define ESP_OK 0
 #define ESP_ERROR_CHECK(x) assert((x) == 0)

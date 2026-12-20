@@ -175,7 +175,10 @@ void app_main(void) {
     int64_t max_us=0;
     ESP_LOGI(TAG,"cutoff=%d/256 window=%d gate=%d/110 minRMS=%d pump=%d",CUTOFF,WINDOW,MIN_ACTIVE,MIN_RMS,PUMP_ENABLED);
     ESP_LOGI(TAG,"one_wire=%d run=%dms cooldown=%dms",DOVE_ONE_WIRE,PULSE_MS,COOLDOWN_MS);
-#if DOVE_ONE_WIRE
+#if DOVE_V8_DISPENSER
+    ESP_LOGI(TAG,"V8 dispenser | model=9caacc5f | GPIO1 | spoken reply | collection=0");
+#endif
+#if DOVE_ADAPTIVE_GATE
     ESP_LOGI(TAG,"Adaptive activity gate | background RMS on/off=%.0f/%.0f | multipliers=%.2f/%.2f",
              ACTIVITY_NOISY_ENTER_RMS,ACTIVITY_NOISY_EXIT_RMS,
              ACTIVITY_NOISE_MULTIPLIER,ACTIVITY_NOISY_MULTIPLIER);
@@ -271,7 +274,7 @@ void app_main(void) {
         if(now>=armed_at){
             if(rms<noise)noise+=0.08f*(rms-noise);
             else noise+=0.004f*fminf(rms-noise,noise+1);
-#if DOVE_ONE_WIRE && DOVE_COLLECTION
+#if DOVE_ADAPTIVE_GATE
             // Use the slow noise floor with hysteresis so a syllable doesn't switch modes.
             noisy_background=noise>=(noisy_background?ACTIVITY_NOISY_EXIT_RMS:ACTIVITY_NOISY_ENTER_RMS);
 #endif
