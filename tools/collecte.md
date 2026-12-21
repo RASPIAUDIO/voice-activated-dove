@@ -1,5 +1,7 @@
 # Collecte MIC+ pour Caca Colombe
 
+[English recording and training guide with audio examples](../docs/record-and-train.md)
+
 Sur ce PC, ouvre une fenêtre PowerShell dans le dépôt et lance `python tools/collect_mic.py`. Le script utilise Python 3, Tkinter et `pyserial` (`python -m pip install pyserial` si nécessaire). Ferme le moniteur série avant de démarrer une séance.
 
 - **Séance guidée** affiche le compte à rebours. Prononce une seule fois « Caca Colombe » quand l’invite apparaît, puis attends la suivante. Change le nombre de phrases et renseigne éventuellement le contexte dans **Note**.

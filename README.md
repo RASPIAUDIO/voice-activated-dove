@@ -6,6 +6,12 @@
 
 [Read the illustrated white paper (PDF)](docs/voice-activated-dove.pdf) · [Photo wiring guide (PDF)](docs/wiring-guide.pdf) · [Wire the hardware](docs/wiring.md) · [Train your phrase](training/README.md) · [See the experiments](docs/experiments.md) · [MIC+ recordings and tap tests](docs/mic-plus-essais.md)
 
+## Hear what the microphone heard
+
+Why did the dove miss two commands with the tap running? [Listen to the real MIC+ recordings and learn to train your own wake phrase](docs/record-and-train.md). Start without a board, then follow the illustrated guide to collect voices and background noise over USB, label each take and test a new model.
+
+[Download the offline listening lab](https://github.com/RASPIAUDIO/voice-activated-dove/raw/refs/heads/main/docs/mic-training-lab.zip) · Unzip and open the HTML file to compare recordings and try three levels of tap noise.
+
 ## V8 firmware for CoreZero S3 + MIC+
 
 | Download | What happens when you say “Caca Colombe” |
