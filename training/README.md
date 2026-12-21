@@ -2,7 +2,7 @@
 
 [Project](../README.md) · [Hardware](../docs/wiring.md) · [Experimental results](../docs/experiments.md)
 
-**New to wake words?** [Listen to two real MIC+ trials](../docs/record-and-train.md) and follow the illustrated recording guide. It explains what to say, which clips to keep and how to train directly from your own sessions.
+**New to wake words?** [Listen to two real MIC+ trials in your browser](https://raspiaudio.github.io/voice-activated-dove/) and follow the [illustrated recording guide](../docs/record-and-train.md). It explains what to say, which clips to keep and how to train directly from your own sessions.
 
 This lab starts with an empty folder and ends with a streaming model that fits the CoreZero firmware. You can run it on a CPU. We used an RTX 4090 for the larger V5 research project. The small public recipe below was tested on a CPU under Ubuntu in WSL2. Training is local after installation.
 

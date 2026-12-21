@@ -1,6 +1,6 @@
 # V8 · Can the dove hear a command over running water?
 
-Start with the [listening lab and recording walkthrough](record-and-train.md) to hear both voices, see the score traces and collect your own examples.
+Start with the [interactive listening lab](https://raspiaudio.github.io/voice-activated-dove/) to hear both voices and see the score traces. Follow the [recording walkthrough](record-and-train.md) to collect your own examples.
 
 [Project](../README.md) · [Download V8 firmware](https://github.com/RASPIAUDIO/voice-activated-dove/releases/download/v8-micplus/CoreZero-S3-MICplus-V8-collection.zip) · [All release files](https://github.com/RASPIAUDIO/voice-activated-dove/releases/tag/v8-micplus) · [Recordings](mic-plus-essais.md) · [Scores](../experiments/micplus-v8/results.csv)
 

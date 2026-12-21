@@ -1,10 +1,10 @@
 # How to teach a soap dispenser to listen
 
-[The voice-activated dove](../README.md) · [Download the listening lab](https://github.com/RASPIAUDIO/voice-activated-dove/raw/refs/heads/main/docs/mic-training-lab.zip) · [Recording checklist](#3-record-your-own-examples) · [Training commands](#5-train-on-a-computer)
+[The voice-activated dove](../README.md) · [Listen in your browser](https://raspiaudio.github.io/voice-activated-dove/) · [Recording checklist](#3-record-your-own-examples) · [Training commands](#5-train-on-a-computer)
 
 Wet hands made the dove's touch sensor unreliable. We wanted the bird to dispense soap when someone said **“Caca Colombe”** and to stay quiet when someone said **“Coucou Colombe”**. Both sound plausible beside a running tap. How do you teach a tiny board the difference?
 
-**Start with your ears.** The first two sections use recordings from our actual RaspiAudio CoreZero S3 and MIC+. You can follow along without buying anything or installing software. For an offline version with audio players and three noise mixes, unzip the [listening lab](https://github.com/RASPIAUDIO/voice-activated-dove/raw/refs/heads/main/docs/mic-training-lab.zip) and open the HTML file.
+**[Start with the interactive listening lab](https://raspiaudio.github.io/voice-activated-dove/).** Listen to recordings from our RaspiAudio CoreZero S3 and MIC+ and compare three noise mixes directly in your browser. To listen offline, unzip the [offline edition](https://github.com/RASPIAUDIO/voice-activated-dove/raw/refs/heads/main/docs/mic-training-lab.zip) and open the HTML file.
 
 The board learns to answer one question, **“Did someone say my wake phrase?”** We teach it by giving a computer lots of examples with the answers attached. The computer saves what it learned in a small file called a *model*. Once that file is on the board, the dove can listen on its own without Wi-Fi.
 

@@ -8,9 +8,9 @@
 
 ## Hear what the microphone heard
 
-Why did the dove miss two commands with the tap running? [Listen to the real MIC+ recordings and learn to train your own wake phrase](docs/record-and-train.md). Start without a board, then follow the illustrated guide to collect voices and background noise over USB, label each take and test a new model.
+**[Open the interactive listening lab](https://raspiaudio.github.io/voice-activated-dove/)** · Play all ten clips in your browser. No download or board required.
 
-[Download the offline listening lab](https://github.com/RASPIAUDIO/voice-activated-dove/raw/refs/heads/main/docs/mic-training-lab.zip) · Unzip and open the HTML file to compare recordings and try three levels of tap noise.
+Why did the dove miss two commands with the tap running? Compare the real MIC+ recordings, try three levels of tap noise and follow the [illustrated recording and training guide](docs/record-and-train.md). You can also [download the offline edition](https://github.com/RASPIAUDIO/voice-activated-dove/raw/refs/heads/main/docs/mic-training-lab.zip).
 
 ## V8 firmware for CoreZero S3 + MIC+
 
