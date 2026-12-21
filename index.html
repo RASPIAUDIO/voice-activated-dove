@@ -1,0 +1,217 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How to teach a soap dispenser to listen · RaspiAudio</title><style>*{box-sizing:border-box}body{margin:0;color:#153746;background:#edf3f4;font:17px/1.58 system-ui,sans-serif}
+main{width:min(1020px,100%);margin:0 auto;background:white;padding:40px clamp(16px,5vw,68px) 68px}
+p{margin:13px 0}a{color:#006856;text-underline-offset:3px}a:hover{color:#93340f}h1,h2,h3{line-height:1.15;letter-spacing:-.025em}
+h1{font-size:clamp(34px,4.7vw,56px);max-width:740px;margin:18px 0 24px}h2{font-size:clamp(25px,3vw,34px);margin:16px 0}
+h3{font-size:21px;margin:24px 0 10px}.brand{font-size:14px;letter-spacing:.13em;color:#016d66}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:24px 0}nav a{font-size:14px;padding:8px 14px;background:#dff5ef;text-decoration:none;font-weight:650;border-radius:20px}
+hr{border:0;border-top:1px solid #c9dbdf;margin:34px 0 22px}
+img,svg{display:block;width:100%;height:auto;margin:22px auto}img{max-width:760px}
+.ear,.mixer,.quiz{background:#edf5f6;padding:20px;border-radius:16px;margin:16px 0}
+.ear,.mset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ear h3{margin:0;grid-column:1/-1}.ear span{color:#49707a;font-size:16px;font-weight:500;margin-left:8px}
+.ear div,.mset div{font-size:14px;color:#234957}.mixer,.quiz{background:#fef2dc}
+.mset strong{display:block;color:#a04211;font-size:19px}audio{display:block;width:100%;margin:8px 0 0;height:44px}
+.quiz audio{max-width:460px}summary{cursor:pointer;color:#844019;margin-top:12px;font-weight:650}
+ul,ol{padding-left:26px}li{margin:9px 0}table{border-collapse:collapse;font-size:16px;width:100%}td,th{padding:10px 12px;text-align:left;border-bottom:1px solid #dae7e8;vertical-align:top}
+th{background:#153746;color:#fff}.scroll{overflow-x:auto;margin:20px 0}td:first-child{color:#006856}
+code{font: .9em/1.55 ui-monospace,Consolas,monospace;background:#eff4f6;padding:2px;overflow-wrap:anywhere}
+pre{overflow:auto;padding:16px 20px;border-radius:10px;background:#112f40;color:#ecfaf7}pre code{background:none;overflow-wrap:normal}
+footer{color:#466972;font-size:14px;margin-top:36px}@media(max-width:780px){.ear,.mset{grid-template-columns:1fr}td,th{padding:8px;font-size:14px}.ear,.quiz,.mixer{padding:15px}main{padding-top:25px}body{font-size:16px}.brand{font-size:12px}nav a{padding:6px 11px}}
+</style><meta name="description" content="Listen to real MIC+ recordings, compare tap noise levels and train a wake phrase on the RaspiAudio CoreZero S3."></head><body><main><div class="brand"><b>RASPIAUDIO</b>   /   COREZERO S3 + MIC+</div><h1 id="how-to-teach-a-soap-dispenser-to-listen">How to teach a soap dispenser to listen</h1>
+
+<p>Wet hands made the dove's touch sensor unreliable. We wanted the bird to dispense soap when someone said <strong>“Caca Colombe”</strong> and to stay quiet when someone said <strong>“Coucou Colombe”</strong>. Both sound plausible beside a running tap. How do you teach a tiny board the difference?</p>
+<p><strong>Start with your ears.</strong> Listen to the MIC+ recordings below. Press play to hear each clip in your browser. Sections 3–6 show how to collect your own examples and train a small model.</p><nav aria-label="Contents"><a href="#1-hear-what-the-board-heard">Listen</a><a href="#2-read-a-missed-command">Diagnose</a><a href="#3-record-your-own-examples">Record</a><a href="#4-turn-recordings-into-examples">Mix</a><a href="#5-train-on-a-computer">Train</a><a href="#6-put-your-model-back-on-the-board">Test</a><a href="#how-we-made-v8">V8 results</a></nav>
+<p>The board learns to answer one question, <strong>“Did someone say my wake phrase?”</strong> We teach it by giving a computer lots of examples with the answers attached. The computer saves what it learned in a small file called a <em>model</em>. Once that file is on the board, the dove can listen on its own without Wi-Fi.</p>
+<hr/><h2 id="1-hear-what-the-board-heard">1. Hear what the board heard</h2>
+<p>Choose one voice. Compare the original with the recording in each room condition. Start at low volume. These players match the peaks for comfortable listening while preserving the noise relative to speech within each recording.</p>
+<section class="ear"><h3>Denise <span>“Caca Colombe”</span></h3><div><b>01   Original voice</b><audio aria-label="Denise 01   Original voice" controls="" preload="none" src="media/922bc85bd39a20ee.wav"></audio></div><div><b>02   MIC+ in quiet</b><audio aria-label="Denise 02   MIC+ in quiet" controls="" preload="none" src="media/dae1f206c59a5c87.wav"></audio></div><div><b>03   MIC+ with tap</b><audio aria-label="Denise 03   MIC+ with tap" controls="" preload="none" src="media/967e071622843c7e.wav"></audio></div></section><section class="ear"><h3>Henri <span>“Caca Colombe”</span></h3><div><b>01   Original voice</b><audio aria-label="Henri 01   Original voice" controls="" preload="none" src="media/27ff34cf2898f6ac.wav"></audio></div><div><b>02   MIC+ in quiet</b><audio aria-label="Henri 02   MIC+ in quiet" controls="" preload="none" src="media/493c7f5c8e1721cc.wav"></audio></div><div><b>03   MIC+ with tap</b><audio aria-label="Henri 03   MIC+ with tap" controls="" preload="none" src="media/224cb8d93bb66c5d.wav"></audio></div></section>
+<p>Denise and Henri are <strong>synthetic voices</strong>. We played each file through a loudspeaker, then captured it through the real microphone. Reusing the exact utterance lets us change the room conditions while keeping pronunciation constant. A person speaking naturally is a separate test.</p>
+<div class="quiz"><b>Listen before you look. Would you want soap?</b><audio aria-label="Similar phrase with tap running" controls="" preload="none" src="media/658b4ebaa3f4fafe.wav"></audio><details><summary>Reveal the words and label</summary><p>Denise says “Coucou Colombe”. The first word is different. Label this take <strong>no</strong>, even if the detector triggered.</p></details></div><p>The label describes what <em>should</em> happen. A full command gets a <strong>yes</strong>. A near miss, a partial command or plain running water gets a <strong>no</strong>.</p>
+<hr/><h2 id="2-read-a-missed-command">2. Read a missed command</h2>
+<p>Our board running the V5 model recognized all four commands in the quiet session. With the tap open, it missed both commands. We counted detections with the motor disabled. The <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/mic-plus-essais/04-rejeu-robinet-avant/scores.csv">recorded scores</a> explain why.</p>
+<p><svg aria-labelledby="title about" height="476" role="img" viewbox="0 0 1040 476" width="1040" xmlns="http://www.w3.org/2000/svg">
+<title id="title">Same tap, two missed commands</title>
+<desc id="about">V5 logging on the CoreZero S3. Denise scores 255 with only one active frame. Henri scores 44 with one active frame. A trigger needs 248 and 26 respectively.</desc>
+<rect fill="#f3f7fa" height="476" rx="18" width="1040"></rect>
+<g fill="#18374a" font-family="Segoe UI, Arial, sans-serif">
+<text font-size="24" font-weight="700" x="34" y="41">What stopped the pump command?</text>
+<text fill="#416275" font-size="15" font-weight="700" text-anchor="end" x="1006" y="40">V5   /   MIC+   /   RUNNING WATER</text>
+<g transform="translate(30,59)"><rect fill="#fff" height="378" rx="12" width="480"></rect><text font-size="22" font-weight="700" x="22" y="34">Denise   ·   Caca Colombe</text>
+<text font-size="17" font-weight="600" x="24" y="78">Phrase score</text><text fill="#036f78" font-size="18" font-weight="700" text-anchor="end" x="456" y="78">255 at peak</text>
+<path d="M28 182h400" stroke="#b3c9ce"></path><path d="M28 99.7h400" stroke="#b14726" stroke-dasharray="6 4" stroke-width="2"></path><text fill="#9b3b20" font-size="16" x="436" y="104.7">248</text>
+<polyline fill="none" points="29.6,181.3 34.4,181.3 39.2,181.3 44.0,181.4 48.8,181.5 53.6,181.5 58.4,181.6 63.2,181.7 68.0,181.7 72.8,181.7 77.6,181.7 82.4,181.7 87.2,181.7 92.0,181.8 96.8,181.9 101.6,181.9 106.4,182.0 111.2,182.0 116.0,182.0 120.8,182.0 125.6,182.0 130.4,182.0 135.2,182.0 140.0,182.0 144.8,182.0 149.6,182.0 154.4,182.0 159.2,182.0 164.0,182.0 168.8,182.0 173.6,182.0 178.4,182.0 183.2,182.0 188.0,182.0 192.8,181.9 197.6,181.7 202.4,180.9 207.2,178.5 212.0,171.8 216.8,159.5 221.6,144.3 226.4,128.7 231.2,114.2 236.0,104.0 240.8,99.5 245.6,97.9 250.4,97.5 255.2,97.3 260.0,97.3 264.8,97.3 269.6,97.3 274.4,97.3 279.2,97.3 284.0,97.4 288.8,97.7 293.6,99.1 298.4,102.3 303.2,107.8 308.0,116.2 312.8,126.1 317.6,136.6 322.4,146.5 327.2,155.6 332.0,162.7 336.8,168.7 341.6,173.3 346.4,176.8 351.2,178.9 356.0,180.2 360.8,180.9 365.6,181.3 370.4,181.5 375.2,181.7 380.0,181.8 384.8,181.9 389.6,181.9 394.4,182.0 399.2,182.0 404.0,182.0 408.8,182.0 413.6,182.0 418.4,182.0" stroke="#036f78" stroke-linejoin="round" stroke-width="3"></polyline><circle cx="255.2" cy="97.3" fill="#036f78" r="5" stroke="white" stroke-width="1.5"></circle>
+<text font-size="17" font-weight="600" x="24" y="211">Active frames</text><text fill="#8452a0" font-size="18" font-weight="700" text-anchor="end" x="456" y="211">1 at peak</text>
+<path d="M28 315h400" stroke="#b3c9ce"></path><path d="M28 259.8h400" stroke="#b14726" stroke-dasharray="6 4" stroke-width="2"></path><text fill="#9b3b20" font-size="16" x="436" y="264.8">26</text>
+<polyline fill="none" points="29.6,315.0 34.4,315.0 39.2,315.0 44.0,315.0 48.8,315.0 53.6,315.0 58.4,315.0 63.2,315.0 68.0,315.0 72.8,315.0 77.6,315.0 82.4,315.0 87.2,315.0 92.0,315.0 96.8,315.0 101.6,315.0 106.4,315.0 111.2,315.0 116.0,315.0 120.8,315.0 125.6,315.0 130.4,315.0 135.2,315.0 140.0,312.9 144.8,312.9 149.6,312.9 154.4,312.9 159.2,312.9 164.0,312.9 168.8,312.9 173.6,312.9 178.4,312.9 183.2,312.9 188.0,312.9 192.8,312.9 197.6,312.9 202.4,312.9 207.2,312.9 212.0,312.9 216.8,312.9 221.6,312.9 226.4,312.9 231.2,312.9 236.0,312.9 240.8,312.9 245.6,312.9 250.4,312.9 255.2,312.9 260.0,312.9 264.8,312.9 269.6,312.9 274.4,312.9 279.2,312.9 284.0,312.9 288.8,312.9 293.6,312.9 298.4,312.9 303.2,312.9 308.0,312.9 312.8,312.9 317.6,315.0 322.4,315.0 327.2,315.0 332.0,315.0 336.8,312.9 341.6,310.8 346.4,310.8 351.2,310.8 356.0,310.8 360.8,310.8 365.6,310.8 370.4,310.8 375.2,310.8 380.0,310.8 384.8,310.8 389.6,310.8 394.4,310.8 399.2,310.8 404.0,310.8 408.8,310.8 413.6,310.8 418.4,310.8" stroke="#8452a0" stroke-linejoin="round" stroke-width="3"></polyline><circle cx="255.2" cy="312.9" fill="#8452a0" r="5" stroke="white" stroke-width="1.5"></circle>
+<text font-size="17" font-weight="600" x="24" y="356">Score passed. Activity stayed too low.</text></g>
+<g transform="translate(530,59)"><rect fill="#fff" height="378" rx="12" width="480"></rect><text font-size="22" font-weight="700" x="22" y="34">Henri   ·   Caca Colombe</text>
+<text font-size="17" font-weight="600" x="24" y="78">Phrase score</text><text fill="#036f78" font-size="18" font-weight="700" text-anchor="end" x="456" y="78">44 at peak</text>
+<path d="M28 182h400" stroke="#b3c9ce"></path><path d="M28 99.7h400" stroke="#b14726" stroke-dasharray="6 4" stroke-width="2"></path><text fill="#9b3b20" font-size="16" x="436" y="104.7">248</text>
+<polyline fill="none" points="28.0,182.0 32.8,182.0 37.6,182.0 42.4,182.0 47.2,182.0 52.0,182.0 56.8,182.0 61.6,182.0 66.4,182.0 71.2,182.0 76.0,182.0 80.8,182.0 85.6,182.0 90.4,182.0 95.2,182.0 100.0,182.0 104.8,182.0 109.6,182.0 114.4,182.0 119.2,182.0 124.0,182.0 128.8,182.0 133.6,182.0 138.4,182.0 143.2,182.0 148.0,182.0 152.8,182.0 157.6,182.0 162.4,182.0 167.2,182.0 172.0,182.0 176.8,182.0 181.6,181.9 186.4,181.8 191.2,181.5 196.0,181.1 200.8,180.6 205.6,179.9 210.4,178.7 215.2,176.7 220.0,174.4 224.8,172.0 229.6,169.8 234.4,168.1 239.2,167.4 244.0,167.7 248.8,169.1 253.6,171.4 258.4,173.9 263.2,176.6 268.0,178.6 272.8,179.9 277.6,180.3 282.4,180.5 287.2,180.6 292.0,180.9 296.8,181.1 301.6,181.3 306.4,181.5 311.2,181.5 316.0,181.4 320.8,181.3 325.6,181.3 330.4,181.4 335.2,181.5 340.0,181.5 344.8,181.7 349.6,181.8 354.4,181.9 359.2,181.9 364.0,182.0 368.8,182.0 373.6,182.0 378.4,182.0 383.2,182.0 388.0,182.0 392.8,182.0 397.6,182.0 402.4,182.0 407.2,182.0 412.0,182.0 416.8,182.0 421.6,182.0" stroke="#036f78" stroke-linejoin="round" stroke-width="3"></polyline><circle cx="239.2" cy="167.4" fill="#036f78" r="5" stroke="white" stroke-width="1.5"></circle>
+<text font-size="17" font-weight="600" x="24" y="211">Active frames</text><text fill="#8452a0" font-size="18" font-weight="700" text-anchor="end" x="456" y="211">1 at peak</text>
+<path d="M28 315h400" stroke="#b3c9ce"></path><path d="M28 259.8h400" stroke="#b14726" stroke-dasharray="6 4" stroke-width="2"></path><text fill="#9b3b20" font-size="16" x="436" y="264.8">26</text>
+<polyline fill="none" points="28.0,308.6 32.8,308.6 37.6,308.6 42.4,308.6 47.2,308.6 52.0,308.6 56.8,308.6 61.6,308.6 66.4,308.6 71.2,308.6 76.0,308.6 80.8,308.6 85.6,310.8 90.4,310.8 95.2,310.8 100.0,310.8 104.8,310.8 109.6,310.8 114.4,310.8 119.2,308.6 124.0,308.6 128.8,308.6 133.6,308.6 138.4,308.6 143.2,308.6 148.0,308.6 152.8,308.6 157.6,308.6 162.4,308.6 167.2,308.6 172.0,308.6 176.8,310.8 181.6,310.8 186.4,310.8 191.2,310.8 196.0,310.8 200.8,310.8 205.6,312.9 210.4,312.9 215.2,312.9 220.0,312.9 224.8,312.9 229.6,312.9 234.4,312.9 239.2,312.9 244.0,312.9 248.8,312.9 253.6,312.9 258.4,312.9 263.2,312.9 268.0,312.9 272.8,312.9 277.6,312.9 282.4,312.9 287.2,312.9 292.0,312.9 296.8,315.0 301.6,315.0 306.4,315.0 311.2,315.0 316.0,315.0 320.8,315.0 325.6,315.0 330.4,315.0 335.2,315.0 340.0,315.0 344.8,315.0 349.6,315.0 354.4,315.0 359.2,315.0 364.0,315.0 368.8,315.0 373.6,315.0 378.4,315.0 383.2,315.0 388.0,315.0 392.8,315.0 397.6,315.0 402.4,315.0 407.2,315.0 412.0,315.0 416.8,315.0 421.6,315.0" stroke="#8452a0" stroke-linejoin="round" stroke-width="3"></polyline><circle cx="239.2" cy="312.9" fill="#8452a0" r="5" stroke="white" stroke-width="1.5"></circle>
+<text font-size="17" font-weight="600" x="24" y="356">Neither check passed.</text></g>
+<text font-size="15" x="34" y="462">Each plot spans 2.5 seconds. Dashes mark the required minimum. Dots mark the peak score and activity at that instant.</text></g></svg>
+</p>
+<p>The detector asks two questions while it is ready to listen.</p>
+<ol>
+<li><strong>Did that sound like the phrase?</strong> Every 30 milliseconds the model produces a score. On this board, the average of five scores had to reach 248 on a scale of 256. Treat it as a similarity score. A score of 248 does not mean 97% accuracy.</li>
+<li><strong>Did the sound stand out from the background long enough?</strong> The board looks back over 110 short blocks of sound, or 1.1 seconds. At least 26 must rise above a loudness threshold. This check is called the <em>activity gate</em>.</li>
+</ol>
+<p>Denise reached <strong>255</strong>, yet only <strong>one</strong> block counted as active at the peak. We adjusted how the board estimates activity in loud rooms. Henri peaked at <strong>44</strong>. Changing the activity check alone could never get that score to 248. We needed better examples of speech mixed with water.</p>
+<p><strong>Try reading the log.</strong> In the <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/mic-plus-essais/04-rejeu-robinet-avant/audio.wav">19.2-second WAV</a>, find 5.08 seconds. In the CSV, find sequence <code>251755</code>. Its sample number is <code>81280</code>. Divide by 16,000 samples per second to get 5.08. The average score is 248.6, activity is 1 and <code>detected</code> is 0. A raw score of <code>-1</code> on other rows means no new score was computed on that block.</p>
+<hr/><h2 id="3-record-your-own-examples">3. Record your own examples</h2>
+<p><img loading="lazy" decoding="async" alt="The CoreZero S3 under the MIC+ with the dark blue microphone at the front." src="media/f403296eb18e0f07.png"/></p>
+<p>Put the microphone where it will be used. Keep its opening clear and the electronics dry. Use the same enclosure, direction and distance you expect at the sink. Ask everyone nearby for permission. A recording can contain private conversation.</p>
+<h3 id="get-the-right-firmware">Get the right firmware</h3>
+<p><strong>Disconnect the motor before flashing.</strong> Use the <a href="https://github.com/RASPIAUDIO/voice-activated-dove/releases/download/v8-micplus/CoreZero-S3-MICplus-V8-collection.zip">V8 microphone collection build · pump OFF</a>. Follow <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/micplus-v8.md#run-the-short-comparison">steps 1 and 2 of the setup guide</a> using the folder containing <code>flash_args</code>. The dispenser build drives the pump and cannot stream training audio.</p>
+<p>The MIC+ sends sound to the ESP32-S3. The board chooses the microphone channel, adjusts gain and sends 10 ms blocks over USB when requested. The computer saves one 16 kHz, 16-bit mono track, plus scores synchronized with it. <strong>Your laptop microphone is never used.</strong> The startup beep is normal. The spoken reply stays off during capture.</p>
+<h3 id="make-two-short-recordings">Make two short recordings</h3>
+<p>Download or clone this repository. Open Windows PowerShell in its top folder. Install Python 3 with Tkinter, connect a USB data cable and close other serial monitors. Use the port listed for your board in place of <code>COM15</code>.</p>
+<pre><code class="language-powershell">python -m pip install pyserial numpy
+python -m serial.tools.list_ports
+python tools/collect_mic.py --port COM15 --output captures/train
+</code></pre>
+<p>The recorder has French controls. Here is a first session you can run without editing any code.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Note</strong></td>
+<td>Write something you can reproduce, such as “speaker A, 50 cm, facing sink, tap off”. Avoid personal names.</td>
+</tr>
+<tr>
+<td><strong>Nombre de phrases</strong></td>
+<td>Set the number of attempts to 5 for a rehearsal.</td>
+</tr>
+<tr>
+<td><strong>Séance guidée</strong></td>
+<td>Wait for the countdown. At <strong>Dis « Caca Colombe »</strong>, say the full phrase once. Rest during <strong>Pause</strong>. Let the session finish.</td>
+</tr>
+<tr>
+<td><strong>Durée ambiante (s)</strong></td>
+<td>Set 20 seconds. Change the note to describe the noise.</td>
+</tr>
+<tr>
+<td><strong>Bruit ambiant</strong></td>
+<td>Run the tap without saying the command. Repeat with the tap off. Make a separate session for ordinary talk and near misses.</td>
+</tr>
+<tr>
+<td><strong>Arrêter</strong></td>
+<td>Stop early if something goes wrong. Check the recording before using it.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Teaching a different phrase?</strong> Say your chosen phrase at each guided cue, even though the prompt still says “Caca Colombe”. Write the new phrase in the note. The current model will keep scoring the old command, but guided clips are saved on a timer even if it never detects you.</p>
+<p>If you prefer the terminal, these two commands do the same rehearsal without opening the French interface. Wait for the first session to finish before starting the second. Keep the command out of the background recording.</p>
+<pre><code class="language-powershell">python tools/collect_mic.py --port COM15 --output captures/train --mode guided --trials 5 --note "A, 50 cm, quiet"
+python tools/collect_mic.py --port COM15 --output captures/train --mode ambient --seconds 20 --note "tap open"
+</code></pre>
+<h3 id="what-gets-saved">What gets saved?</h3>
+<p>Each press of a recording button creates a timestamped folder under the output directory. In a guided take, the first prompt appears after three seconds. The recorder keeps <strong>0.30 seconds before the cue and 2.20 seconds from the cue onward</strong>. The next cue comes six seconds after the previous one.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>audio.wav</code></td>
+<td>Listen to the continuous recording. Can you hear the same sounds you heard at the sink?</td>
+</tr>
+<tr>
+<td><code>phrase-001.wav</code></td>
+<td>One guided attempt. Listen for both the first and last syllables.</td>
+</tr>
+<tr>
+<td><code>declenchement-0001.wav</code></td>
+<td>An ambient trigger with up to 2 seconds before and 0.6 seconds after. A complete false alarm is a particularly useful <strong>no</strong>.</td>
+</tr>
+<tr>
+<td><code>scores.csv</code></td>
+<td>Compare the time, score, activity and actual decision.</td>
+</tr>
+<tr>
+<td><code>session.json</code></td>
+<td>Check the note, model ID, <code>status</code>, <code>lost_frames</code>, <code>crc_errors</code> and each clip's <code>complete</code> flag. Aim for a complete session with zero losses and errors.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A quiet ambient session can have <strong>zero triggers</strong> and still be useful. Try <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/mic-plus-essais/02-robinet-ouvert/audio.wav">our tap recording</a> and its <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/mic-plus-essais/02-robinet-ouvert/session.json">session file</a>. The <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/mic-plus-essais.md">separate loudspeaker tests</a> use <code>rejeu.json</code>. Those folders serve a different purpose and cannot be passed directly to the training-data converter.</p>
+<p><strong>Nothing arrived?</strong> If the port is missing, try a data-capable USB cable and list the ports again. If it is busy, close the serial monitor or the other recorder. If the port opens but no audio frames arrive, verify that you flashed the collection build. For missing frames or CRC errors, check the USB connection and repeat the take.</p>
+<hr/><h2 id="4-turn-recordings-into-examples">4. Turn recordings into examples</h2>
+<p><strong>Check the labels by ear first.</strong> For a bad guided take, add <code>"accepted": false</code> to that clip's object in <code>session.json</code>, or leave out that session. If somebody says the real command during ambient recording, leave out the entire session and repeat it. The converter uses the continuous track as negative audio, even if you delete a trigger clip.</p>
+<p>Keep a separate set of sessions for each question. Close and reopen the recorder with the corresponding <code>--output</code> folder. Record both <strong>guided</strong> and <strong>ambient</strong> sessions in each folder.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Question</th>
+<th>Example plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>captures/train</code></td>
+<td>What should the model learn?</td>
+<td>Start with 20–30 commands per speaker, at several distances. Add water, room sounds, conversation and confusing phrases.</td>
+</tr>
+<tr>
+<td><code>captures/val</code></td>
+<td>Which version should we keep?</td>
+<td>Record a new session later. Use it to compare training rounds.</td>
+</tr>
+<tr>
+<td><code>captures/test</code></td>
+<td>Does the chosen version work on fresh audio?</td>
+<td>Save a separate session, ideally with another speaker. Keep it out of training and tuning.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Keep a whole session together. If the same take appears in training and testing with a little more noise, the model can look successful simply because it has heard that voice and timing before. Five attempts are enough to check the recorder. They tell you little about reliability.</p>
+<p>For example, after finishing your training recordings, start the recorder again with <code>python tools/collect_mic.py --port COM15 --output captures/val</code>. Make both kinds of recordings. Repeat with <code>--output captures/test</code>. Each of the three folders should contain at least two timestamped subfolders.</p>
+<h3 id="a-recipe-you-can-hear">A recipe you can hear</h3>
+<p>Take one clear command. Add a recording of the tap. Make the water louder or quieter. All three mixtures still mean <strong>yes</strong>. This is <em>data augmentation</em>. At <strong>+9 dB</strong> the voice dominates. At <strong>+3 dB</strong> the water is easier to hear. At <strong>−3 dB</strong> the background is stronger. These numbers compare average signal levels.</p><div class="mixer"><b>One voice, three training examples</b><p>These are new demonstrations made with the training script. Each uses the same quiet MIC+ take of Denise and the same tap recording. Listen for the opening syllables.</p><div class="mset"><div><strong>+9 dB</strong> Clear voice<audio aria-label="Clear voice" controls="" preload="none" src="media/ba7cc6725e6271ef.wav"></audio></div><div><strong>+3 dB</strong> Closer levels<audio aria-label="Closer levels" controls="" preload="none" src="media/79ab4d585c420e93.wav"></audio></div><div><strong>-3 dB</strong> Stronger tap<audio aria-label="Stronger tap" controls="" preload="none" src="media/b46c736cb300d2ac.wav"></audio></div></div></div>
+<p>The converter crops each guided clip to its loudest 1.4 seconds. It divides ambient recordings into 1.58-second negatives, skips gaps and uses complete ambient triggers as extra negatives. Only training phrases get extra mixtures at those three levels. A clear training phrase and usable background normally give you <strong>one original plus three mixes</strong>. Listen again after cropping. A loud splash can push a syllable out of the selected window.</p>
+<hr/><h2 id="5-train-on-a-computer">5. Train on a computer</h2>
+<p>The computer learns the pattern. The CoreZero runs the small exported model. A CPU is enough for the starter exercise. We used an RTX 4090 for the larger V8 experiment.</p>
+<p><strong>First, set up <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/training/README.md#2-make-a-clean-environment">the training environment</a></strong> in Ubuntu or WSL2. Use the same repository you recorded into, or copy your three session folders into its <code>captures</code> directory. Run these commands in Bash from <code>training/</code>, with the virtual environment active and <code>PYTHONPATH</code> set.</p>
+<pre><code class="language-bash">python prepare_mic.py --train ../captures/train/*/ \
+  --val ../captures/val/*/ --test ../captures/test/*/ --out clips-mic
+</code></pre>
+<p>Check the printed counts. Each group needs <strong>both positive and negative files</strong>. Open a few WAVs in <code>clips-mic/train/yes</code> and <code>clips-mic/train/no</code>. The file <code>clips-mic/mic-corpus.json</code> records where each example came from. Keep these files private.</p>
+<pre><code class="language-bash">python train.py --data clips-mic --out run-mic \
+  --feature-cache clips-mic/frontend.npz --cutoff 248
+</code></pre>
+<p>Use fresh output names on a new run. The training script creates additional variations in timing, speed and noise. It turns short slices of sound into 40 numbers that describe the sound across frequency bands. The network compares its guesses with your labels, adjusts its internal weights and keeps the version that makes the smallest validation error.</p>
+<p><img loading="lazy" decoding="async" alt="Forty sound features changing over time in a synthesized example. Brighter cells indicate stronger features." src="media/50ff4808c248c840.png"/></p>
+<p>The file to keep is <strong><code>run-mic/wake.tflite</code></strong>. The last two result lines count how many test commands passed and how many negatives triggered. The <code>--cutoff 248</code> option changes this offline evaluation. The board has its own threshold, activity check and cooldown.</p>
+<hr/><h2 id="6-put-your-model-back-on-the-board">6. Put your model back on the board</h2>
+<p>Use the <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/training/README.md#6-put-your-model-on-the-corezero-s3">starter installation steps</a> with <code>run-mic/wake.tflite</code> in place of <code>run/wake.tflite</code>. Keep the motor off. The starter beeps and uses 244/256. To compare scores at that same threshold, run the following in the training environment.</p>
+<pre><code class="language-bash">python train.py --data clips-mic --evaluate run-mic/wake.tflite --cutoff 244
+</code></pre>
+<p>For an exact 248/256 collection setup, follow the <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/micplus-v8.md#build-the-collection-firmware-from-source">collection build instructions</a> with your own <code>wake.tflite</code> path. Use <code>collect_mic.py</code> to record it. The automated <code>replay_mic.py</code> comparison accepts only the published V5 and V8 model IDs.</p>
+<p>Try the same phrase with the tap off and on. Count correct responses, missed commands and false triggers separately. Include long periods when nobody is asking for soap. Always give the listening time, for example “two false triggers during four hours of kitchen noise”. Collect new mistakes for the next training round and keep a fresh final test.</p>
+<hr/><h2 id="how-we-made-v8">How we made V8</h2>
+<p>The exercise above trains a new model from your sessions. Our <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/micplus-v8.md">larger V8 experiment</a> started from V5 and used the same principles at a larger scale.</p>
+<ul>
+<li>We recorded the <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/mic-plus-essais/01-machine-robinet-ferme/audio.wav">washing machine</a> and <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/mic-plus-essais/02-robinet-ouvert/audio.wav">tap</a> separately. We used different time ranges for training, validation and testing. The room was shared, so the results still need testing elsewhere.</li>
+<li>We compared five quiet playbacks with what the MIC+ received. We used those differences to approximate how the speaker, room and microphone color a voice. We also remixed the five captures themselves. We kept the four tap-test phrases and their matching quiet files out of training.</li>
+<li>We generated <strong>13,568 three-second clips</strong>. Of these, 12,288 were for learning, 512 for validation and 768 for testing. We also used previous training material and difficult examples from French speech.</li>
+<li>On the same simulated noisy test at 248/256, V8 caught <strong>210 of 384</strong> commands, up from 134 for V5. It also triggered on six of 384 negatives, up from zero. In a separate 1 h 57 min speech-and-water simulation, it triggered three times and V5 triggered once. These numbers describe PC simulations. They cannot tell us how often the pump will start in a particular bathroom.</li>
+</ul>
+<p><a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/docs/micplus-v8.md">Explore the recordings and results</a> · <a href="https://github.com/RASPIAUDIO/voice-activated-dove/releases/tag/v8-micplus">Download the research models and data</a> · <a href="https://github.com/RASPIAUDIO/voice-activated-dove/blob/main/experiments/micplus-v8/NOTICE.md">Read the non-commercial research terms</a></p><footer>Source recordings and board logs by RaspiAudio · V5 MIC+ acoustic trials. <a href="https://github.com/RASPIAUDIO/voice-activated-dove">Project on GitHub</a> · <a href="https://github.com/RASPIAUDIO/voice-activated-dove/raw/refs/heads/main/docs/mic-training-lab.zip">Offline edition</a> · <a href="NOTICE.txt">Credits and terms</a></footer></main><script>
+document.addEventListener("play", event => {
+  for (const clip of document.querySelectorAll("audio")) {
+    if (clip !== event.target) clip.pause();
+  }
+}, true);
+</script></body></html>
