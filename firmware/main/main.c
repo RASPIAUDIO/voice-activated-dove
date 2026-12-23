@@ -16,6 +16,9 @@ extern int wake_step(const int16_t *audio);
 #if DOVE_COLLECTION
 #include "collection.h"
 #endif
+#if DOVE_CAPTURE
+#include "capture.h"
+#endif
 
 
 // CoreZero S3 header pins 12, 35, 38, 40, 22 and 16 respectively.
@@ -188,6 +191,12 @@ void app_main(void) {
     ESP_LOGI(TAG,"COLLECTION USB ready | %d Hz PCM16 mono",FS);
     ESP_ERROR_CHECK(collection_init());
 #endif
+#if DOVE_CAPTURE
+    // Detection keeps working without the partition. Only the recordings are lost.
+    const esp_err_t capture_status=capture_init();
+    if(capture_status!=ESP_OK)ESP_LOGW(TAG,"capture disabled: %s",esp_err_to_name(capture_status));
+    ESP_LOGI(TAG,"capture=%d near_misses=%d",capture_status==ESP_OK,DOVE_CAPTURE_NEAR);
+#endif
     int no_signal=0;
     uint8_t active_hist[110]={0};
     int activity=0, cursor=0, max_activity=0, blocked=0;
@@ -202,7 +211,7 @@ void app_main(void) {
     int64_t next_log=0,armed_at=esp_timer_get_time()+500000;
     int pressed=0;
     bool released=false;
-#if DOVE_COLLECTION
+#if DOVE_COLLECTION || DOVE_CAPTURE
     int16_t captured[BLOCK];
 #endif
     for(;;){
@@ -264,7 +273,7 @@ void app_main(void) {
             if(abs(val)>32767)clipping++;
             const int16_t pcm=val>32767?32767:val< -32768?-32768:val;
             mono[i]=listening?pcm:0;
-#if DOVE_COLLECTION
+#if DOVE_COLLECTION || DOVE_CAPTURE
             captured[i]=pcm;
 #endif
         }
@@ -287,6 +296,9 @@ void app_main(void) {
         cursor=(cursor+1)%110;
         if(activity>max_activity)max_activity=activity;
         int score=wake_step(mono);
+#if DOVE_CAPTURE
+        capture_feed(captured,score);
+#endif
 #if DOVE_COLLECTION
         bool detected=false;
 #endif
@@ -309,6 +321,9 @@ void app_main(void) {
                     next_arm_log=now+350000;
                 }
                 blocked++;
+#if DOVE_CAPTURE && DOVE_CAPTURE_NEAR
+                capture_trigger(CAPTURE_REJECTED,candidate_max,candidate_active,noise,noisy_background);
+#endif
                 candidate_max=0;
             }
         }
@@ -322,6 +337,9 @@ void app_main(void) {
                 triggers++;
                 ESP_LOGI(TAG,"DETECTED wake phrase #%d score=%d/256 active=%d floor=%.1f",triggers,sum_scores/WINDOW,activity,noise);
                 armed_at=now+1600000;
+#if DOVE_CAPTURE
+                capture_trigger(CAPTURE_DETECTED,sum_scores,activity,noise,noisy_background);
+#endif
 #if DOVE_COLLECTION
                 detected=true;
 #endif

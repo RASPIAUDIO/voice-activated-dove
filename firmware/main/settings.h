@@ -14,6 +14,20 @@
 #ifndef DOVE_V8_DISPENSER
 #define DOVE_V8_DISPENSER 0
 #endif
+// Save three seconds of microphone audio to flash at each detection.
+#ifndef DOVE_CAPTURE
+#define DOVE_CAPTURE 0
+#endif
+// Also save candidates that peaked at 220/256 or more without triggering.
+#ifndef DOVE_CAPTURE_NEAR
+#define DOVE_CAPTURE_NEAR 0
+#endif
+#if DOVE_CAPTURE && DOVE_COLLECTION
+#error "Flash capture and USB collection use separate builds"
+#endif
+#ifndef DOVE_MODEL_TAG
+#define DOVE_MODEL_TAG 0
+#endif
 #if DOVE_V8_DISPENSER && (!DOVE_ONE_WIRE || DOVE_COLLECTION)
 #error "V8 dispensing uses the one-wire driver and disables USB collection"
 #endif
