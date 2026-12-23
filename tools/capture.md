@@ -39,6 +39,9 @@ La table de partitions change. Il faut la flasher avec l'application, ce que fai
 |---|---|---|
 | `colombe-v8-capture-essai-sans-pompe.bin` | désactivée | enregistrés |
 | `colombe-v8-capture-service.bin` | activée | non enregistrés |
+| `colombe-v8-capture-pompe-et-rejets.bin` | activée | enregistrés |
+
+Les trois images enregistrent chaque déclenchement accepté.
 
 Débrancher le moteur avant de flasher. Depuis la racine du dépôt :
 
