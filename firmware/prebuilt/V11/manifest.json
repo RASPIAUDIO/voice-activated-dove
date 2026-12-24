@@ -1,0 +1,35 @@
+{
+  "version": "V11",
+  "board": "RaspiAudio CoreZero S3 + MIC+",
+  "chip": "esp32s3",
+  "flash_size_mb": 16,
+  "format": "merged",
+  "offset": "0x0",
+  "app_offset": "0x10000",
+  "capture_offset": "0x310000",
+  "model_sha256": "4c864148b7bd847ecc4c12cddec7aff5ff05b31ff52fdf8c5c537956d4b916c9",
+  "cutoff": 252,
+  "window": 5,
+  "images": {
+    "service": {
+      "file": "CoreZero-S3-MICplus-Colombe-V11-SERVICE-PUMP-ON-VOICE-CAPTURE-REJECTS-merged-0x0.bin",
+      "sha256": "20747d650a31a2087493c6bfff2fc734351aedc81e38bb656db9dbd3e15c6966",
+      "bytes": 771472,
+      "pump": true,
+      "voice": "cacabribri.wav",
+      "capture": true,
+      "capture_rejected": true,
+      "app_version": "colombe-v11-capture"
+    },
+    "test": {
+      "file": "CoreZero-S3-MICplus-Colombe-V11-TEST-PUMP-OFF-VOICE-NO-CAPTURE-merged-0x0.bin",
+      "sha256": "70a7b3087712cc6610ec3cb5c2e985c573a75c0b3c09e008988edc090f0e003f",
+      "bytes": 766400,
+      "pump": false,
+      "voice": "cacabribri.wav",
+      "capture": false,
+      "capture_rejected": false,
+      "app_version": "colombe-v11-test"
+    }
+  }
+}

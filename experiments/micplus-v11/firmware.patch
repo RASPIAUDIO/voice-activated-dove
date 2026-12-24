@@ -1,0 +1,397 @@
+diff --git a/firmware/main/CMakeLists.txt b/firmware/main/CMakeLists.txt
+--- a/firmware/main/CMakeLists.txt
++++ b/firmware/main/CMakeLists.txt
+@@ -1,19 +1,21 @@
+ set(DOVE_MODEL_PATH "wake.tflite" CACHE FILEPATH "Wake-word model to embed as wake.tflite")
+ option(DOVE_ENABLE_PUMP "Enable the connected pump output" OFF)
+ option(DOVE_COLLECTION "Stream microphone audio over USB for dataset collection" OFF)
+-option(DOVE_V8_DISPENSER "Use V8 with adaptive activity, GPIO1 and the spoken reply" OFF)
++option(DOVE_V8_DISPENSER "Use V11 with adaptive activity, GPIO1 and the spoken reply" OFF)
++option(DOVE_CAPTURE "Save the audio of each detection to the capture flash partition" OFF)
++option(DOVE_CAPTURE_NEAR "With DOVE_CAPTURE, also save candidates that did not trigger" OFF)
+ 
+ if(DOVE_V8_DISPENSER)
+     if(DOVE_COLLECTION)
+         message(FATAL_ERROR "Use a separate build directory for V8 dispensing and USB collection")
+     endif()
+-    set(DOVE_MODEL_PATH "${CMAKE_CURRENT_LIST_DIR}/../../experiments/micplus-v8/wake.tflite")
++    set(DOVE_MODEL_PATH "${CMAKE_CURRENT_LIST_DIR}/wake.tflite")
+     file(SHA256 "${DOVE_MODEL_PATH}" v8_sha)
+-    if(NOT v8_sha STREQUAL "9caacc5f7b4235c717e87b3fd7ae6114e12a37bab4da44d986e54881d623e290")
+-        message(FATAL_ERROR "Expected the published V8 wake.tflite")
++    if(NOT v8_sha STREQUAL "4c864148b7bd847ecc4c12cddec7aff5ff05b31ff52fdf8c5c537956d4b916c9")
++        message(FATAL_ERROR "Expected the specified wake.tflite")
+     endif()
+     if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/reply.h")
+-        message(FATAL_ERROR "Run python prepare_reply.py in firmware before building V8")
++        message(FATAL_ERROR "Run python prepare_reply.py before building V11")
+     endif()
+ endif()
+ 
+@@ -24,9 +26,15 @@
+     endif()
+     list(APPEND dove_sources collection.c)
+ endif()
++if(DOVE_CAPTURE)
++    if(DOVE_COLLECTION)
++        message(FATAL_ERROR "Use a separate build directory for flash capture and USB collection")
++    endif()
++    list(APPEND dove_sources capture.c)
++endif()
+ 
+ idf_component_register(SRCS ${dove_sources} EMBED_FILES "${DOVE_MODEL_PATH}"
+-    INCLUDE_DIRS "." PRIV_REQUIRES esp_driver_i2s esp_driver_gpio esp_timer esp_psram esp_driver_usb_serial_jtag esp_rom)
++    INCLUDE_DIRS "." PRIV_REQUIRES esp_driver_i2s esp_driver_gpio esp_timer esp_psram esp_driver_usb_serial_jtag esp_rom esp_partition)
+ 
+ if(DOVE_ENABLE_PUMP)
+     target_compile_definitions(${COMPONENT_LIB} PRIVATE PUMP_ENABLED=1)
+@@ -34,9 +42,16 @@
+ if(DOVE_V8_DISPENSER)
+     target_compile_definitions(${COMPONENT_LIB} PRIVATE DOVE_V8_DISPENSER=1 DOVE_ONE_WIRE=1)
+ endif()
++get_filename_component(dove_model_file "${DOVE_MODEL_PATH}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_LIST_DIR}")
++file(SHA256 "${dove_model_file}" dove_model_hash)
++string(SUBSTRING "${dove_model_hash}" 0 8 dove_model_tag)
++target_compile_definitions(${COMPONENT_LIB} PRIVATE DOVE_MODEL_TAG=0x${dove_model_tag})
+ if(DOVE_COLLECTION)
+-    get_filename_component(dove_model_file "${DOVE_MODEL_PATH}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+-    file(SHA256 "${dove_model_file}" dove_model_hash)
+-    string(SUBSTRING "${dove_model_hash}" 0 8 dove_model_tag)
+-    target_compile_definitions(${COMPONENT_LIB} PRIVATE DOVE_COLLECTION=1 DOVE_MODEL_TAG=0x${dove_model_tag})
++    target_compile_definitions(${COMPONENT_LIB} PRIVATE DOVE_COLLECTION=1)
+ endif()
++if(DOVE_CAPTURE)
++    target_compile_definitions(${COMPONENT_LIB} PRIVATE DOVE_CAPTURE=1)
++    if(DOVE_CAPTURE_NEAR)
++        target_compile_definitions(${COMPONENT_LIB} PRIVATE DOVE_CAPTURE_NEAR=1)
++    endif()
++endif()
+diff --git a/firmware/main/settings.h b/firmware/main/settings.h
+--- a/firmware/main/settings.h
++++ b/firmware/main/settings.h
+@@ -13,6 +13,20 @@
+ #endif
+ #ifndef DOVE_V8_DISPENSER
+ #define DOVE_V8_DISPENSER 0
++#endif
++// Save three seconds of microphone audio to flash at each detection.
++#ifndef DOVE_CAPTURE
++#define DOVE_CAPTURE 0
++#endif
++// Also save candidates that peaked at 220/256 or more without triggering.
++#ifndef DOVE_CAPTURE_NEAR
++#define DOVE_CAPTURE_NEAR 0
++#endif
++#if DOVE_CAPTURE && DOVE_COLLECTION
++#error "Flash capture and USB collection use separate builds"
++#endif
++#ifndef DOVE_MODEL_TAG
++#define DOVE_MODEL_TAG 0
+ #endif
+ #if DOVE_V8_DISPENSER && (!DOVE_ONE_WIRE || DOVE_COLLECTION)
+ #error "V8 dispensing uses the one-wire driver and disables USB collection"
+diff --git a/firmware/main/capture.h b/firmware/main/capture.h
+new file mode 100644
+--- /dev/null
++++ b/firmware/main/capture.h
+@@ -0,0 +1,45 @@
++#pragma once
++
++#include <stdbool.h>
++#include <stdint.h>
++#include "esp_err.h"
++
++// Each trigger keeps the last three seconds heard by the microphone, after gain.
++#define CAPTURE_SAMPLE_RATE 16000
++#define CAPTURE_BLOCK 160
++#define CAPTURE_SAMPLES 48000
++#define CAPTURE_SCORES 100
++#define CAPTURE_SLOT_BYTES 0x18000
++
++#define CAPTURE_DETECTED 1
++#define CAPTURE_REJECTED 2
++#define CAPTURE_FLAG_NOISY 1
++
++// Stored after the audio in each slot and written last. Little-endian.
++// tools/dump_captures.py reads it as "<8s6IH6Bf100s2I".
++typedef struct {
++    char magic[8];
++    uint32_t sequence;
++    uint32_t boot_id;
++    uint32_t uptime_s;
++    uint32_t model_tag;
++    uint32_t sample_rate;
++    uint32_t samples;
++    uint16_t score_sum;
++    uint8_t window;
++    uint8_t cutoff;
++    uint8_t activity;
++    uint8_t min_active;
++    uint8_t kind;
++    uint8_t flags;
++    float noise;
++    uint8_t scores[CAPTURE_SCORES];
++    uint32_t audio_crc;
++    uint32_t crc;
++} capture_header_t;
++
++esp_err_t capture_init(void);
++// Call once per 10 ms block with unmuted PCM. Pass a negative score when no inference ran.
++void capture_feed(const int16_t *samples, int score);
++// Returns false when the previous capture is still being written.
++bool capture_trigger(int kind, int score_sum, int activity, float noise, bool noisy_background);
+diff --git a/firmware/main/capture.c b/firmware/main/capture.c
+new file mode 100644
+--- /dev/null
++++ b/firmware/main/capture.c
+@@ -0,0 +1,146 @@
++#include "capture.h"
++
++#include <stdatomic.h>
++#include <stddef.h>
++#include <string.h>
++#include "esp_heap_caps.h"
++#include "esp_log.h"
++#include "esp_partition.h"
++#include "esp_random.h"
++#include "esp_rom_crc.h"
++#include "esp_timer.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
++#include "settings.h"
++
++#define AUDIO_BYTES (CAPTURE_SAMPLES * sizeof(int16_t))
++#define SECTOR 4096
++#define MAGIC "DOVECAP1"
++
++_Static_assert(sizeof(capture_header_t) == 152 && offsetof(capture_header_t, scores) == 44,
++               "Capture header layout changed. Update tools/dump_captures.py");
++_Static_assert(AUDIO_BYTES + sizeof(capture_header_t) <= CAPTURE_SLOT_BYTES && CAPTURE_SLOT_BYTES % SECTOR == 0,
++               "Capture slot too small");
++_Static_assert(CAPTURE_SAMPLES % CAPTURE_BLOCK == 0, "Ring must hold whole blocks");
++
++static const char *TAG = "capture";
++static const esp_partition_t *part;
++static TaskHandle_t writer_task;
++static int16_t *ring, *snapshot;
++static uint8_t score_ring[CAPTURE_SCORES];
++static size_t ring_pos, score_pos;
++static capture_header_t pending;
++static atomic_bool busy;
++static uint32_t slots, slot, sequence, boot_id, dropped;
++
++static uint32_t header_crc(const capture_header_t *header) {
++    return esp_rom_crc32_le(0, (const uint8_t *)header, offsetof(capture_header_t, crc));
++}
++
++// Flash calls pause code running from flash. Short steps with pauses let the audio tasks catch up.
++static void writer(void *arg) {
++    (void)arg;
++    for (;;) {
++        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
++        const size_t base = (size_t)slot * CAPTURE_SLOT_BYTES;
++        const int64_t start = esp_timer_get_time();
++        esp_err_t err = ESP_OK;
++        for (size_t offset = 0; offset < CAPTURE_SLOT_BYTES && err == ESP_OK; offset += SECTOR) {
++            err = esp_partition_erase_range(part, base + offset, SECTOR);
++            vTaskDelay(pdMS_TO_TICKS(12));
++        }
++        const uint8_t *audio = (const uint8_t *)snapshot;
++        pending.audio_crc = esp_rom_crc32_le(0, audio, AUDIO_BYTES);
++        pending.crc = header_crc(&pending);
++        for (size_t offset = 0; offset < AUDIO_BYTES && err == ESP_OK; offset += 2048) {
++            const size_t count = AUDIO_BYTES - offset < 2048 ? AUDIO_BYTES - offset : 2048;
++            err = esp_partition_write(part, base + offset, audio + offset, count);
++            vTaskDelay(pdMS_TO_TICKS(4));
++        }
++        // The header goes last, so a slot interrupted by a power cut stays invalid.
++        if (err == ESP_OK) err = esp_partition_write(part, base + AUDIO_BYTES, &pending, sizeof(pending));
++        const int elapsed = (int)((esp_timer_get_time() - start) / 1000);
++        if (err == ESP_OK) {
++            ESP_LOGI(TAG, "SAVED #%u kind=%u slot=%u/%u in %d ms", (unsigned)pending.sequence,
++                     (unsigned)pending.kind, (unsigned)slot, (unsigned)slots, elapsed);
++            slot = (slot + 1) % slots;
++        } else {
++            ESP_LOGE(TAG, "write failed %s on slot %u", esp_err_to_name(err), (unsigned)slot);
++        }
++        atomic_store(&busy, false);
++    }
++}
++
++esp_err_t capture_init(void) {
++    const esp_partition_t *found =
++        esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "capture");
++    if (!found || found->size < CAPTURE_SLOT_BYTES) return ESP_ERR_NOT_FOUND;
++    ring = heap_caps_calloc(CAPTURE_SAMPLES, sizeof(int16_t), MALLOC_CAP_SPIRAM);
++    snapshot = heap_caps_malloc(AUDIO_BYTES, MALLOC_CAP_SPIRAM);
++    if (!ring || !snapshot) return ESP_ERR_NO_MEM;
++
++    slots = found->size / CAPTURE_SLOT_BYTES;
++    uint32_t used = 0;
++    bool any = false;
++    for (uint32_t i = 0; i < slots; ++i) {
++        capture_header_t header;
++        if (esp_partition_read(found, (size_t)i * CAPTURE_SLOT_BYTES + AUDIO_BYTES, &header, sizeof(header)) != ESP_OK ||
++            memcmp(header.magic, MAGIC, sizeof(header.magic)) != 0 || header.crc != header_crc(&header)) continue;
++        ++used;
++        // Resume after the newest clip. The oldest one is replaced once the partition is full.
++        if (!any || header.sequence >= sequence) {
++            sequence = header.sequence + 1;
++            slot = (i + 1) % slots;
++            any = true;
++        }
++    }
++    boot_id = esp_random();
++    if (xTaskCreatePinnedToCore(writer, "capture", 4096, NULL, 2, &writer_task, 0) != pdPASS) return ESP_ERR_NO_MEM;
++    part = found;
++    ESP_LOGI(TAG, "ready | %u/%u clips stored | next #%u in slot %u | boot %08x", (unsigned)used, (unsigned)slots,
++             (unsigned)sequence, (unsigned)slot, (unsigned)boot_id);
++    return ESP_OK;
++}
++
++void capture_feed(const int16_t *samples, int score) {
++    if (!part) return;
++    memcpy(ring + ring_pos, samples, CAPTURE_BLOCK * sizeof(int16_t));
++    ring_pos = (ring_pos + CAPTURE_BLOCK) % CAPTURE_SAMPLES;
++    if (score >= 0) {
++        score_ring[score_pos] = score > 255 ? 255 : score;
++        score_pos = (score_pos + 1) % CAPTURE_SCORES;
++    }
++}
++
++bool capture_trigger(int kind, int score_sum, int activity, float noise, bool noisy_background) {
++    if (!part) return false;
++    if (atomic_exchange(&busy, true)) {
++        ESP_LOGW(TAG, "busy, dropped %u", (unsigned)++dropped);
++        return false;
++    }
++    // Oldest sample first.
++    const size_t tail = CAPTURE_SAMPLES - ring_pos;
++    memcpy(snapshot, ring + ring_pos, tail * sizeof(int16_t));
++    memcpy(snapshot + tail, ring, ring_pos * sizeof(int16_t));
++    pending = (capture_header_t){
++        .sequence = sequence++,
++        .boot_id = boot_id,
++        .uptime_s = (uint32_t)(esp_timer_get_time() / 1000000),
++        .model_tag = DOVE_MODEL_TAG,
++        .sample_rate = CAPTURE_SAMPLE_RATE,
++        .samples = CAPTURE_SAMPLES,
++        .score_sum = score_sum,
++        .window = WINDOW,
++        .cutoff = CUTOFF,
++        .activity = activity,
++        .min_active = MIN_ACTIVE,
++        .kind = kind,
++        .flags = noisy_background ? CAPTURE_FLAG_NOISY : 0,
++        .noise = noise,
++    };
++    memcpy(pending.magic, MAGIC, sizeof(pending.magic));
++    memcpy(pending.scores, score_ring + score_pos, CAPTURE_SCORES - score_pos);
++    memcpy(pending.scores + CAPTURE_SCORES - score_pos, score_ring, score_pos);
++    xTaskNotifyGive(writer_task);
++    return true;
++}
+diff --git a/firmware/main/main.c b/firmware/main/main.c
+--- a/firmware/main/main.c
++++ b/firmware/main/main.c
+@@ -15,6 +15,9 @@
+ #include "pump.h"
+ #if DOVE_COLLECTION
+ #include "collection.h"
++#endif
++#if DOVE_CAPTURE
++#include "capture.h"
+ #endif
+ 
+ 
+@@ -176,7 +179,7 @@
+     ESP_LOGI(TAG,"cutoff=%d/256 window=%d gate=%d/110 minRMS=%d pump=%d",CUTOFF,WINDOW,MIN_ACTIVE,MIN_RMS,PUMP_ENABLED);
+     ESP_LOGI(TAG,"one_wire=%d run=%dms cooldown=%dms",DOVE_ONE_WIRE,PULSE_MS,COOLDOWN_MS);
+ #if DOVE_V8_DISPENSER
+-    ESP_LOGI(TAG,"V8 dispenser | model=9caacc5f | GPIO1 | spoken reply | collection=0");
++    ESP_LOGI(TAG,"V11 | model=%08lx | pump=%d | spoken reply | capture=%d",(unsigned long)DOVE_MODEL_TAG,PUMP_ENABLED,DOVE_CAPTURE);
+ #endif
+ #if DOVE_ADAPTIVE_GATE
+     ESP_LOGI(TAG,"Adaptive activity gate | background RMS on/off=%.0f/%.0f | multipliers=%.2f/%.2f",
+@@ -187,6 +190,12 @@
+     _Static_assert(BLOCK == COLLECTION_SAMPLES && FS == COLLECTION_SAMPLE_RATE, "USB audio format mismatch");
+     ESP_LOGI(TAG,"COLLECTION USB ready | %d Hz PCM16 mono",FS);
+     ESP_ERROR_CHECK(collection_init());
++#endif
++#if DOVE_CAPTURE
++    // Detection keeps working without the partition. Only the recordings are lost.
++    const esp_err_t capture_status=capture_init();
++    if(capture_status!=ESP_OK)ESP_LOGW(TAG,"capture disabled: %s",esp_err_to_name(capture_status));
++    ESP_LOGI(TAG,"capture=%d near_misses=%d",capture_status==ESP_OK,DOVE_CAPTURE_NEAR);
+ #endif
+     int no_signal=0;
+     uint8_t active_hist[110]={0};
+@@ -202,7 +211,7 @@
+     int64_t next_log=0,armed_at=esp_timer_get_time()+500000;
+     int pressed=0;
+     bool released=false;
+-#if DOVE_COLLECTION
++#if DOVE_COLLECTION || DOVE_CAPTURE
+     int16_t captured[BLOCK];
+ #endif
+     for(;;){
+@@ -264,7 +273,7 @@
+             if(abs(val)>32767)clipping++;
+             const int16_t pcm=val>32767?32767:val< -32768?-32768:val;
+             mono[i]=listening?pcm:0;
+-#if DOVE_COLLECTION
++#if DOVE_COLLECTION || DOVE_CAPTURE
+             captured[i]=pcm;
+ #endif
+         }
+@@ -287,6 +296,9 @@
+         cursor=(cursor+1)%110;
+         if(activity>max_activity)max_activity=activity;
+         int score=wake_step(mono);
++#if DOVE_CAPTURE
++        capture_feed(captured,score);
++#endif
+ #if DOVE_COLLECTION
+         bool detected=false;
+ #endif
+@@ -309,6 +321,9 @@
+                     next_arm_log=now+350000;
+                 }
+                 blocked++;
++#if DOVE_CAPTURE && DOVE_CAPTURE_NEAR
++                capture_trigger(CAPTURE_REJECTED,candidate_max,candidate_active,noise,noisy_background);
++#endif
+                 candidate_max=0;
+             }
+         }
+@@ -322,6 +337,9 @@
+                 triggers++;
+                 ESP_LOGI(TAG,"DETECTED wake phrase #%d score=%d/256 active=%d floor=%.1f",triggers,sum_scores/WINDOW,activity,noise);
+                 armed_at=now+1600000;
++#if DOVE_CAPTURE
++                capture_trigger(CAPTURE_DETECTED,sum_scores,activity,noise,noisy_background);
++#endif
+ #if DOVE_COLLECTION
+                 detected=true;
+ #endif
+diff --git a/firmware/main/pump.c b/firmware/main/pump.c
+--- a/firmware/main/pump.c
++++ b/firmware/main/pump.c
+@@ -30,7 +30,7 @@
+ }
+ 
+ void pump_init(void) {
+-#if PUMP_ENABLED || DOVE_COLLECTION
++#if PUMP_ENABLED || DOVE_COLLECTION || DOVE_ONE_WIRE
+ #if DOVE_ONE_WIRE
+     const gpio_num_t pins[] = {IN1};
+ #else
+diff --git a/firmware/partitions.csv b/firmware/partitions.csv
+--- a/firmware/partitions.csv
++++ b/firmware/partitions.csv
+@@ -2,3 +2,5 @@
+ nvs,data,nvs,0x9000,0x6000
+ phy_init,data,phy,0xf000,0x1000
+ factory,app,factory,0x10000,0x300000
++# 128 three-second clips. Read with tools/dump_captures.py.
++capture,data,0x40,0x310000,0xC00000

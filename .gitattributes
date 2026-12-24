@@ -4,3 +4,6 @@
 *.pdf binary
 *.tflite binary
 *.wav binary
+*.bin binary
+*.weights.h5 binary
+*.patch text eol=lf whitespace=-blank-at-eol

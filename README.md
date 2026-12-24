@@ -12,6 +12,14 @@
 
 Why did the dove miss two commands with the tap running? Compare the real MIC+ recordings, try three levels of tap noise and follow the [illustrated recording and training guide](docs/record-and-train.md). You can also [download the offline edition](https://github.com/RASPIAUDIO/voice-activated-dove/raw/refs/heads/main/docs/mic-training-lab.zip).
 
+## V11 field trial for CoreZero S3 + MIC+
+
+**[Flash V11 and back up the existing recordings](firmware/prebuilt/V11/README.md)** · [Compare V8, V10, V10 strict and V11](experiments/micplus-v11/README.md)
+
+Choose **SERVICE** for the dispenser. It runs the pump on GPIO1 for three seconds, plays the original French reply and flashes the LED. It records both detections and rejected candidates locally for debugging. **TEST** keeps the voice and LED with the pump and recording turned off. Disconnect the motor before flashing and get consent before recording.
+
+V11 scored below the trigger threshold on all 22 shared field clips in simulation. It also missed more commands on the larger speech tests. On-device validation is pending.
+
 ## V8 firmware for CoreZero S3 + MIC+
 
 | Download | What happens when you say “Caca Colombe” |
